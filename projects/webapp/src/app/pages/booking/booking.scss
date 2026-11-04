@@ -1,0 +1,101 @@
+:host {
+  display: block;
+}
+
+.booking-page {
+  display: grid;
+  width: min(100% - 30px, 460px);
+  gap: 14px;
+  margin: 12px auto 24px;
+}
+
+.booking-page__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.booking-page__title-group {
+  min-width: 0;
+}
+
+.booking-page__title-group h1 {
+  margin: 0;
+  color: #17263d;
+  font-size: 18px;
+  font-weight: 750;
+  line-height: 1.25;
+}
+
+.booking-page__title-group p,
+.booking-page__section-heading p {
+  margin: 3px 0 0;
+  color: #71809a;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.booking-page__help {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: #eff4ff;
+  color: #245ee5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 650;
+  padding: 0 9px;
+}
+
+.booking-page__help:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 25%);
+  outline-offset: 2px;
+}
+
+.booking-page__help svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6px;
+}
+
+.booking-page__pin-section {
+  display: grid;
+  gap: 8px;
+}
+
+.booking-page__section-heading h2 {
+  margin: 0;
+  color: #17263d;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.booking-page__section-heading p {
+  margin-top: 1px;
+  font-size: 10px;
+}
+
+.booking-page__open-locker {
+  width: 100%;
+}
+
+.booking-page__open-locker svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7px;
+}
