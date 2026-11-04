@@ -1,1 +1,37 @@
-<p>home works!</p>
+<main class="home-page">
+  <section class="home-page__welcome">
+    <p class="home-page__eyebrow">Welcome back</p>
+    <h1>John Doe</h1>
+    <p class="home-page__intro">Here is an overview of your locker activity.</p>
+  </section>
+
+  <section class="home-page__booking" aria-labelledby="home-booking-heading">
+    <div class="home-page__section-heading">
+      <h2 id="home-booking-heading">Current Booking</h2>
+      <a routerLink="/booking" aria-label="View booking details">
+        <span>View details</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M3 8h10m-4-4 4 4-4 4" />
+        </svg>
+      </a>
+    </div>
+
+    <app-booking-summary [booking]="booking" />
+  </section>
+
+  <a class="home-page__profile-link" routerLink="/profile">
+    <span class="home-page__profile-icon" aria-hidden="true">
+      <svg viewBox="0 0 20 20">
+        <circle cx="10" cy="6.5" r="3" />
+        <path d="M4.5 16a5.5 5.5 0 0 1 11 0" />
+      </svg>
+    </span>
+    <span class="home-page__profile-copy">
+      <strong>My Profile</strong>
+      <span>Manage your account details</span>
+    </span>
+    <svg class="home-page__profile-chevron" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m6 3 5 5-5 5" />
+    </svg>
+  </a>
+</main>
