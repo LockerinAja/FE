@@ -1,1 +1,17 @@
-<p>profile works!</p>
+<main class="profile-page">
+  <app-profile-card
+    [name]="user.name"
+    [email]="user.email"
+    [phone]="user.phone"
+    [avatarUrl]="user.avatarUrl"
+  />
+
+  <app-support-link />
+
+  <app-button class="profile-page__logout" variant="danger" size="small">
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M8 3.5H4.5v13H8M11 6l4 4-4 4m4-4H7" />
+    </svg>
+    <span>Log Out</span>
+  </app-button>
+</main>

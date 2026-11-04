@@ -1,0 +1,25 @@
+:host {
+  display: block;
+}
+
+.profile-page {
+  display: grid;
+  width: min(100% - 32px, 460px);
+  gap: 14px;
+  margin: 16px auto 0;
+}
+
+.profile-page__logout {
+  justify-self: center;
+  margin-top: 2px;
+}
+
+.profile-page__logout svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6px;
+}
