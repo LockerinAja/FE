@@ -1,0 +1,86 @@
+:host {
+  display: block;
+}
+
+.courier-pin-card {
+  padding: 12px;
+  border: 1px solid #baf2d9;
+  border-radius: 13px;
+  background: #f1fcf7;
+}
+
+.courier-pin-card__heading,
+.courier-pin-card__value-row {
+  display: flex;
+  align-items: center;
+}
+
+.courier-pin-card__heading {
+  gap: 8px;
+}
+
+.courier-pin-card__icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #d2f8e8;
+  color: #00a66a;
+}
+
+.courier-pin-card__icon svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5px;
+}
+
+.courier-pin-card__heading h2 {
+  margin: 0;
+  color: #26364d;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.courier-pin-card__share {
+  margin-left: auto;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.courier-pin-card__value-row {
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+.courier-pin-card__value {
+  margin: 0;
+  color: #17263c;
+  font-size: clamp(21px, 6vw, 25px);
+  font-weight: 750;
+  letter-spacing: 2px;
+  line-height: 1.25;
+}
+
+.courier-pin-card__copy svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6px;
+}
+
+.courier-pin-card__note {
+  margin: 4px 0 0;
+  color: #71809a;
+  font-size: 10px;
+  line-height: 1.4;
+}

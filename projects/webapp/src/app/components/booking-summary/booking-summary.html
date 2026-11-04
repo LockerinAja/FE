@@ -1,0 +1,29 @@
+<article class="booking-summary">
+  <div class="booking-summary__cover">
+    @if (booking.coverImageUrl) {
+      <img class="booking-summary__image" [src]="booking.coverImageUrl" alt="" />
+    }
+    <span class="booking-summary__status">
+      <span class="booking-summary__status-dot" aria-hidden="true"></span>
+      {{ booking.status }}
+    </span>
+    <div class="booking-summary__location">
+      <h2>{{ booking.locationName }}</h2>
+      <p>{{ booking.locationAddress }}</p>
+    </div>
+  </div>
+
+  <dl class="booking-summary__details">
+    @for (detail of booking.details; track detail.label) {
+      <div class="booking-summary__detail">
+        <dt>{{ detail.label }}</dt>
+        <dd
+          [class.booking-summary__value--blue]="detail.tone === 'blue'"
+          [class.booking-summary__value--orange]="detail.tone === 'orange'"
+        >
+          {{ detail.value }}
+        </dd>
+      </div>
+    }
+  </dl>
+</article>

@@ -1,0 +1,18 @@
+<article class="profile-card">
+  <app-button
+    class="profile-card__edit"
+    variant="ghost"
+    size="small"
+    ariaLabel="Edit profile"
+    (click)="edit.emit()"
+  >
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <path d="m12.8 3.2 4 4M4 16l3.6-.8L16 6.8a1.4 1.4 0 0 0-2-2l-8.4 8.4L4 16Z" />
+    </svg>
+  </app-button>
+
+  <app-avatar [name]="name" [src]="avatarUrl" size="large" />
+  <h2 class="profile-card__name">{{ name }}</h2>
+  <p class="profile-card__contact">{{ email }}</p>
+  <p class="profile-card__contact">{{ phone }}</p>
+</article>

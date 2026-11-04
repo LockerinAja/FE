@@ -1,0 +1,117 @@
+:host {
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.app-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  min-height: 60px;
+  padding: 0 clamp(16px, 4vw, 32px);
+  border-bottom: 1px solid #edf0f5;
+  background: #fff;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.icon-button:focus-visible,
+.brand:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 30%);
+  outline-offset: 3px;
+}
+
+.menu-button {
+  justify-self: start;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  align-content: center;
+  gap: 4px;
+}
+
+.menu-button__line {
+  display: block;
+  width: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: #26374f;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  justify-self: center;
+  gap: 3px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.brand__mark {
+  width: 27px;
+  height: 27px;
+}
+
+.brand__cube {
+  fill: #fff;
+  stroke: #368cff;
+  stroke-linejoin: round;
+  stroke-width: 2.5px;
+}
+
+.brand__edge,
+.brand__flake {
+  fill: none;
+  stroke: #368cff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7px;
+}
+
+.brand__name {
+  display: inline-flex;
+  font-family: Arial, sans-serif;
+  font-size: 19px;
+  font-weight: 750;
+  letter-spacing: -0.8px;
+}
+
+.brand__name span:first-child {
+  color: #12213a;
+}
+
+.brand__name span:last-child {
+  color: #368cff;
+}
+
+.profile-button {
+  justify-self: end;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 3px;
+}
+
+@media (min-width: 700px) {
+  .app-header {
+    min-height: 72px;
+  }
+
+  .brand__mark {
+    width: 32px;
+    height: 32px;
+  }
+
+  .brand__name {
+    font-size: 22px;
+  }
+}
