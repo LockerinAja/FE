@@ -1,0 +1,102 @@
+<main class="reserve-page">
+  <a class="reserve-page__back" routerLink="/home">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3m4 4L3 8l4-4" /></svg>
+    <span>Back to Home</span>
+  </a>
+
+  <header class="reserve-page__heading">
+    <p class="reserve-page__eyebrow">CHILLPOD LOCKER</p>
+    <h1>Book a Locker</h1>
+    <p>Choose a location, locker mode, and booking duration.</p>
+  </header>
+
+  @if (!preview) {
+    <form class="reserve-form" #reserveForm="ngForm" (ngSubmit)="reviewBooking()">
+      <label class="reserve-form__field">
+        <span>Locker Location</span>
+        <select name="location" [(ngModel)]="location" required>
+          <option value="menara-bca-preview">Menara BCA</option>
+        </select>
+        <small>Jl. MH Thamrin No. 1, Jakarta Pusat</small>
+      </label>
+
+      <fieldset class="reserve-form__group">
+        <legend>Locker Mode</legend>
+        <label class="reserve-choice" [class.reserve-choice--selected]="mode === 'NORMAL'">
+          <input type="radio" name="mode" value="NORMAL" [(ngModel)]="mode" />
+          <span class="reserve-choice__copy">
+            <strong>Standard</strong>
+            <span>For everyday items</span>
+          </span>
+          <span class="reserve-choice__indicator" aria-hidden="true"></span>
+        </label>
+        <label class="reserve-choice" [class.reserve-choice--selected]="mode === 'COOLING'">
+          <input type="radio" name="mode" value="COOLING" [(ngModel)]="mode" />
+          <span class="reserve-choice__copy">
+            <strong>Cooling</strong>
+            <span>For temperature-sensitive items</span>
+          </span>
+          <span class="reserve-choice__indicator" aria-hidden="true"></span>
+        </label>
+      </fieldset>
+
+      <label class="reserve-form__field">
+        <span>Duration</span>
+        <select name="duration" [(ngModel)]="durationMin" required>
+          @for (duration of durations; track duration) {
+            <option [ngValue]="duration">{{ formatDuration(duration) }}</option>
+          }
+        </select>
+        <small>Choose between 30 minutes and 6 hours.</small>
+      </label>
+
+      <fieldset class="reserve-form__group reserve-form__start">
+        <legend>Start Time</legend>
+        <label class="reserve-start-option">
+          <input type="radio" name="startMode" value="now" [(ngModel)]="startMode" />
+          <span>Start now</span>
+        </label>
+        <label class="reserve-start-option">
+          <input type="radio" name="startMode" value="scheduled" [(ngModel)]="startMode" />
+          <span>Schedule for later</span>
+        </label>
+        @if (startMode === 'scheduled') {
+          <input
+            class="reserve-form__datetime"
+            type="datetime-local"
+            name="scheduledStart"
+            [(ngModel)]="scheduledStart"
+            [min]="minimumStart"
+            [max]="maximumStart"
+            required
+          />
+        }
+      </fieldset>
+
+      @if (formMessage) {
+        <p class="reserve-form__message" role="alert">{{ formMessage }}</p>
+      }
+
+      <app-button type="submit" size="large" [fullWidth]="true">Review Booking</app-button>
+    </form>
+  } @else {
+    <section class="reserve-confirmation" aria-labelledby="reserve-confirmation-title">
+      <span class="reserve-confirmation__icon" aria-hidden="true">✓</span>
+      <h2 id="reserve-confirmation-title">Booking Preview</h2>
+      <p class="reserve-confirmation__note">Review these details before connecting to booking services.</p>
+      <dl>
+        <div><dt>Location</dt><dd>{{ preview.location }}</dd></div>
+        <div><dt>Locker Mode</dt><dd>{{ preview.mode === 'COOLING' ? 'Cooling' : 'Standard' }}</dd></div>
+        <div><dt>Duration</dt><dd>{{ formatDuration(preview.durationMin) }}</dd></div>
+        <div><dt>Start Time</dt><dd>{{ formatStart(preview.start) }}</dd></div>
+      </dl>
+      <p class="reserve-confirmation__disclaimer">This preview does not reserve a locker.</p>
+      <div class="reserve-confirmation__actions">
+        <app-button variant="secondary" size="medium" [fullWidth]="true" (click)="preview = null">
+          Edit Details
+        </app-button>
+        <a class="reserve-confirmation__home" routerLink="/home">Return to Home</a>
+      </div>
+    </section>
+  }
+</main>

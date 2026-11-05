@@ -1,0 +1,36 @@
+<section class="courier-pin-card" aria-labelledby="courier-pin-title">
+  <div class="courier-pin-card__heading">
+    <span class="courier-pin-card__icon" aria-hidden="true">
+      <svg viewBox="0 0 20 20">
+        <path d="M4 7.2h12v8.3H4zM3 4.5h14v2.7H3zM8 10h4" />
+      </svg>
+    </span>
+    <h2 id="courier-pin-title">Courier PIN</h2>
+    <app-button
+      class="courier-pin-card__share"
+      variant="success"
+      size="extra-small"
+      ariaLabel="Share courier PIN"
+      (click)="share.emit()"
+    >
+      Share
+    </app-button>
+  </div>
+
+  <div class="courier-pin-card__value-row">
+    <p class="courier-pin-card__value">{{ pin }}</p>
+    <app-button
+      class="courier-pin-card__copy"
+      variant="ghost"
+      size="extra-small"
+      ariaLabel="Copy courier PIN"
+      (click)="copy.emit()"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M7 6V3.8h9.2V13H14M3.8 7H13v9.2H3.8z" />
+      </svg>
+    </app-button>
+  </div>
+
+  <p class="courier-pin-card__note">Send this PIN to the driver or delivery app.</p>
+</section>

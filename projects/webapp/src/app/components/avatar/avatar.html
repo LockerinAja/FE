@@ -1,0 +1,14 @@
+<span
+  class="avatar"
+  [class.avatar--small]="size === 'small'"
+  [class.avatar--medium]="size === 'medium'"
+  [class.avatar--large]="size === 'large'"
+  role="img"
+  [attr.aria-label]="name"
+>
+  @if (src && !imageFailed) {
+    <img [src]="src" alt="" (error)="onImageError()" />
+  } @else {
+    <span class="avatar__initials" aria-hidden="true">{{ initials }}</span>
+  }
+</span>
