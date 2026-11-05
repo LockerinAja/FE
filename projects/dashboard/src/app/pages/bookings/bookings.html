@@ -1,0 +1,69 @@
+<main class="bookings-page">
+  <header class="page-heading">
+    <div><p class="page-heading__eyebrow">Bookings</p><h1>Central Park Mall</h1><p class="page-heading__description">⌖ &nbsp;Jl. Letjen S. Parman No. 28, Jakarta Barat</p></div>
+    <span class="preview-pill"><i></i> Preview data</span>
+  </header>
+
+  <section class="booking-summary-grid" aria-label="Booking summary">
+    <article class="summary-card"><span class="summary-card__icon summary-card__icon--green">▣</span><div><span>This week's bookings</span><strong>142 <i>↑ 12%</i></strong><small>vs. previous week's 127</small></div></article>
+    <article class="summary-card"><span class="summary-card__icon summary-card__icon--orange">◷</span><div><span>Average duration</span><strong>2.1 <em>hours</em> <i class="trend-down">↓ 8%</i></strong><small>vs. previous week's 2.3</small></div></article>
+    <article class="summary-card summary-card--chart">
+      <header class="panel__heading"><div><h2>Bookings per Day</h2><p>Completed and active reservations</p></div><select [(ngModel)]="range" aria-label="Chart date range"><option>Last 7 Days</option><option>Last 30 Days</option></select></header>
+      <div class="booking-chart" role="img" aria-label="Bookings per day over the selected period">
+        <div class="booking-chart__y"><span>40</span><span>30</span><span>20</span><span>10</span><span>0</span></div>
+        <div class="booking-chart__plot">
+          <div class="booking-chart__grid"><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="booking-chart__columns">
+            @for (day of chartDays; track day.label) {
+              <div class="booking-chart__column"><span class="booking-chart__bar" [style.height.%]="day.count / 40 * 100"></span><small>{{ day.label }}</small></div>
+            }
+          </div>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <section class="panel history-panel">
+    <header class="history-panel__heading">
+      <div><h2>Booking History</h2><p>Review and search reservations from your location.</p></div>
+      <span class="history-panel__count">{{ filteredBookings.length }} records</span>
+    </header>
+    <div class="history-toolbar">
+      <label class="search-field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg><input [(ngModel)]="searchTerm" placeholder="Search booking, locker, or customer..." /></label>
+      <select [(ngModel)]="statusFilter" aria-label="Filter bookings by status">
+        @for (status of statusOptions; track status) {<option [ngValue]="status">{{ status }}</option>}
+      </select>
+      <button class="filter-button" type="button" (click)="statusFilter = 'All Status'; searchTerm = ''">Reset filters</button>
+    </div>
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead><tr><th>Booking ID</th><th>Locker ID</th><th>Customer Name</th><th>Starts At</th><th>Ends At</th><th>Duration</th><th>Type</th><th>Delivery</th><th>Status</th><th>Revenue</th><th></th></tr></thead>
+        <tbody>
+          @for (booking of filteredBookings; track booking.id) {
+            <tr>
+              <td><strong>{{ booking.id }}</strong></td><td>{{ booking.lockerId }}</td><td>{{ booking.customer }}</td>
+              <td>{{ formatDateTime(booking.startsAt) }}</td><td>{{ formatDateTime(booking.endsAt) }}</td><td>{{ booking.duration }}</td>
+              <td><span class="type-label" [class.type-label--cooling]="booking.type === 'Cooling'">{{ booking.type }}</span></td>
+              <td><span [class.delivery-check--yes]="booking.delivery" [class.delivery-check--no]="!booking.delivery">{{ booking.delivery ? '✓' : '—' }}</span></td>
+              <td><span [class]="'status-badge status-badge--' + booking.status.toLowerCase().replace(' ', '-')"><i></i>{{ booking.status }}</span></td>
+              <td>{{ formatMoney(booking.revenue) }}</td>
+              <td><button class="row-more" type="button" [attr.aria-label]="'View booking ' + booking.id" (click)="selectedBooking.value = booking">···</button></td>
+            </tr>
+          } @empty {<tr><td class="empty-cell" colspan="11">No bookings match your filters.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+    <footer class="history-panel__footer"><span>Showing {{ filteredBookings.length }} of {{ bookings.length }} preview bookings</span><div><button type="button" disabled>‹</button><button type="button" class="history-panel__page">1</button><button type="button" disabled>›</button></div></footer>
+  </section>
+
+  @if (selectedBooking.value; as booking) {
+    <div class="dialog-backdrop" (click)="selectedBooking.value = null">
+      <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="booking-detail-title" (click)="$event.stopPropagation()">
+        <button class="dialog-card__close" type="button" aria-label="Close" (click)="selectedBooking.value = null">×</button>
+        <p class="dialog-card__eyebrow">BOOKING DETAILS</p><h2 id="booking-detail-title">{{ booking.id }}</h2>
+        <dl><div><dt>Customer</dt><dd>{{ booking.customer }}</dd></div><div><dt>Locker</dt><dd>{{ booking.lockerId }}</dd></div><div><dt>Start</dt><dd>{{ formatDateTime(booking.startsAt) }}</dd></div><div><dt>End</dt><dd>{{ formatDateTime(booking.endsAt) }}</dd></div><div><dt>Status</dt><dd>{{ booking.status }}</dd></div><div><dt>Revenue</dt><dd>{{ formatMoney(booking.revenue) }}</dd></div></dl>
+        <p class="dialog-card__note">Booking details shown here are preview data.</p>
+      </section>
+    </div>
+  }
+</main>
