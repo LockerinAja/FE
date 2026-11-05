@@ -1,0 +1,42 @@
+<main class="locations-page">
+  <header class="page-heading"><div><p class="page-heading__eyebrow">Location &amp; Settings</p><h1>Manage your locations</h1><p class="page-heading__description">Update location details and operating preferences.</p></div><span class="preview-pill"><i></i> Preview data</span></header>
+  @if(message){<p class="settings-message" role="status">{{ message }}</p>}
+
+  <form class="settings-layout" (ngSubmit)="saveSettings()">
+    <section class="settings-main">
+      <article class="panel location-card">
+        <div class="location-card__image" role="img" aria-label="ChillPod lockers at Central Park Mall"></div>
+        <div class="location-card__body">
+          <div class="location-card__title"><div><span class="location-card__eyebrow">PARTNER LOCATION</span><h2>{{ locationName }}</h2><p>⌖ &nbsp;{{ address }}</p></div><span class="active-pill"><i></i>{{ isActive ? 'Active' : 'Paused' }}</span></div>
+          <div class="location-facts"><div><small>Installed lockers</small><strong>12</strong></div><div><small>Current occupancy</small><strong>78%</strong></div><div><small>Operating status</small><strong>{{ isActive ? 'Open' : 'Paused' }}</strong></div></div>
+        </div>
+      </article>
+
+      <article class="panel settings-panel">
+        <header class="panel-heading"><div><h2>Location Details</h2><p>Information customers see when choosing a locker location.</p></div></header>
+        <div class="settings-fields">
+          <label><span>Location name</span><input name="locationName" [(ngModel)]="locationName" required /></label>
+          <label><span>Street address</span><input name="address" [(ngModel)]="address" required /></label>
+          <label><span>Location manager</span><input name="manager" [(ngModel)]="manager" /></label>
+          <label><span>Contact email</span><input name="contactEmail" type="email" [(ngModel)]="contactEmail" /></label>
+        </div>
+      </article>
+
+      <article class="panel settings-panel">
+        <header class="panel-heading"><div><h2>Operating Hours</h2><p>Choose when customers can access lockers at this location.</p></div></header>
+        <div class="settings-fields settings-fields--hours">
+          <label><span>Opening time</span><input name="openingTime" type="time" [(ngModel)]="openingTime" /></label>
+          <label><span>Closing time</span><input name="closingTime" type="time" [(ngModel)]="closingTime" /></label>
+          <label class="settings-fields__wide"><span>Time zone</span><select name="timezone" [(ngModel)]="timezone"><option>Asia/Jakarta (GMT+7)</option><option>Asia/Makassar (GMT+8)</option><option>Asia/Jayapura (GMT+9)</option></select></label>
+        </div>
+        <label class="open-toggle"><input name="isActive" type="checkbox" [(ngModel)]="isActive" /><span class="open-toggle__switch"></span><span><strong>Location is open</strong><small>Customers can make bookings while this is enabled.</small></span></label>
+      </article>
+      <div class="settings-actions"><button class="secondary-button" type="button" (click)="message = 'Changes were discarded in this preview.'">Cancel</button><button class="primary-button" type="submit">Save Changes</button></div>
+    </section>
+
+    <aside class="settings-aside">
+      <article class="panel location-map-card"><header class="panel-heading"><div><h2>Location Map</h2><p>Customer pickup point</p></div><button type="button" aria-label="Edit map pin" (click)="message = 'Map pin editing will connect to location services later.'">···</button></header><div class="map-preview"><span class="map-preview__road map-preview__road--one"></span><span class="map-preview__road map-preview__road--two"></span><span class="map-preview__pin">⌖</span><span class="map-preview__label">Central Park Mall</span></div><p class="map-address">{{ address }}</p></article>
+      <article class="panel location-support-card"><span class="location-support-card__icon">?</span><h2>Need another location?</h2><p>Request additional ChillPod lockers for another site.</p><button class="secondary-button" type="button" (click)="message = 'Location requests will be sent to the partnership team after backend integration.'">Request a Location</button></article>
+    </aside>
+  </form>
+</main>
