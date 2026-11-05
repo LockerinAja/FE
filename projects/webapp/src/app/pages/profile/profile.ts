@@ -1,19 +1,41 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Button } from '../../components/button/button';
 import { ProfileCard } from '../../components/profile-card/profile-card';
 import { SupportLink } from '../../components/support-link/support-link';
+import { ProfileStore } from '../../services/profile-store';
 
 @Component({
   selector: 'app-profile',
-  imports: [Button, ProfileCard, SupportLink],
+  imports: [Button, FormsModule, ProfileCard, SupportLink],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
 export class Profile {
-  readonly user = {
-    name: 'John Doe',
-    email: 'john.doe@gmail.com',
-    phone: '+62 812-3456-7890',
-    avatarUrl: null,
-  };
+  readonly profileStore = inject(ProfileStore);
+  readonly user = this.profileStore.profile;
+
+  editOpen = false;
+  helpOpen = false;
+  signOutNoticeOpen = false;
+  draftName = '';
+  draftEmail = '';
+  draftPhone = '';
+
+  openEditProfile(): void {
+    const user = this.user();
+    this.draftName = user.name;
+    this.draftEmail = user.email;
+    this.draftPhone = user.phone;
+    this.editOpen = true;
+  }
+
+  saveProfile(): void {
+    this.profileStore.updateProfile({
+      name: this.draftName.trim(),
+      email: this.draftEmail.trim(),
+      phone: this.draftPhone.trim(),
+    });
+    this.editOpen = false;
+  }
 }
