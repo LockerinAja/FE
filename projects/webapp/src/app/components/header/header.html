@@ -2,8 +2,10 @@
   <button
     class="icon-button menu-button"
     type="button"
-    aria-label="Open menu"
-    (click)="menuClick.emit()"
+    [attr.aria-label]="menuOpen ? 'Close menu' : 'Open menu'"
+    [attr.aria-expanded]="menuOpen"
+    aria-controls="primary-navigation"
+    (click)="toggleMenu()"
   >
     <span class="menu-button__line"></span>
     <span class="menu-button__line"></span>
@@ -19,12 +21,38 @@
     <span class="brand__name"><span>Chill</span><span>Pod</span></span>
   </a>
 
-  <button
+  <a
     class="icon-button profile-button"
-    type="button"
+    routerLink="/profile"
     [attr.aria-label]="'Open profile for ' + userName"
-    (click)="profileClick.emit()"
+    (click)="closeMenu()"
   >
     <app-avatar [name]="userName" [src]="avatarUrl" size="small" />
-  </button>
+  </a>
 </header>
+
+<nav
+  id="primary-navigation"
+  class="primary-navigation"
+  [class.primary-navigation--open]="menuOpen"
+  [attr.aria-hidden]="!menuOpen"
+  [attr.inert]="menuOpen ? null : ''"
+  aria-label="Main navigation"
+>
+  <a routerLink="/home" routerLinkActive="primary-navigation__link--active" (click)="closeMenu()">
+    Home
+  </a>
+  <a routerLink="/booking" routerLinkActive="primary-navigation__link--active" (click)="closeMenu()">
+    Current Booking
+  </a>
+  <a routerLink="/reserve" routerLinkActive="primary-navigation__link--active" (click)="closeMenu()">
+    Book a Locker
+  </a>
+  <a routerLink="/profile" routerLinkActive="primary-navigation__link--active" (click)="closeMenu()">
+    Profile
+  </a>
+</nav>
+
+@if (menuOpen) {
+  <button class="navigation-backdrop" type="button" aria-label="Close menu" (click)="closeMenu()"></button>
+}

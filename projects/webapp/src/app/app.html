@@ -1,2 +1,5 @@
-<app-header />
+<app-header
+  [userName]="profileStore.profile().name"
+  [avatarUrl]="profileStore.profile().avatarUrl"
+/>
 <router-outlet />

@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
+import { ProfileStore } from '../../services/profile-store';
 
 @Component({
   selector: 'app-home',
@@ -9,6 +10,8 @@ import { BookingSummary, BookingSummaryData } from '../../components/booking-sum
   styleUrl: './home.scss',
 })
 export class Home {
+  readonly profileStore = inject(ProfileStore);
+
   readonly booking: BookingSummaryData = {
     status: 'Active Booking',
     locationName: 'Menara BCA',

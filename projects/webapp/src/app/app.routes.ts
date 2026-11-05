@@ -15,7 +15,15 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/booking/booking').then((m) => m.Booking),
     },
     {
+        path: 'reserve',
+        loadComponent: () => import('./pages/reserve/reserve').then((m) => m.Reserve),
+    },
+    {
         path: 'profile',
         loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile),
+    },
+    {
+        path: '**',
+        redirectTo: 'home',
     },
 ];

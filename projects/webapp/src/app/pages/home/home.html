@@ -1,7 +1,7 @@
 <main class="home-page">
   <section class="home-page__welcome">
     <p class="home-page__eyebrow">Welcome back</p>
-    <h1>John Doe</h1>
+    <h1>{{ profileStore.profile().name }}</h1>
     <p class="home-page__intro">Here is an overview of your locker activity.</p>
   </section>
 
@@ -18,6 +18,17 @@
 
     <app-booking-summary [booking]="booking" />
   </section>
+
+  <a class="home-page__reserve-link" routerLink="/reserve">
+    <span class="home-page__reserve-icon" aria-hidden="true">+</span>
+    <span class="home-page__profile-copy">
+      <strong>Book a Locker</strong>
+      <span>Choose a location and reserve a locker</span>
+    </span>
+    <svg class="home-page__profile-chevron" viewBox="0 0 16 16" aria-hidden="true">
+      <path d="m6 3 5 5-5 5" />
+    </svg>
+  </a>
 
   <a class="home-page__profile-link" routerLink="/profile">
     <span class="home-page__profile-icon" aria-hidden="true">

@@ -80,7 +80,8 @@
   stroke-width: 1.5px;
 }
 
-.home-page__profile-link {
+.home-page__profile-link,
+.home-page__reserve-link {
   display: flex;
   min-height: 58px;
   align-items: center;
@@ -92,6 +93,25 @@
   box-shadow: 0 3px 12px rgb(24 44 76 / 3%);
   color: #24334b;
   text-decoration: none;
+}
+
+.home-page__reserve-link:focus-visible {
+  outline: 3px solid rgb(37 99 235 / 25%);
+  outline-offset: 3px;
+}
+
+.home-page__reserve-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: #eff4ff;
+  color: #2864ed;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
 }
 
 .home-page__profile-icon {
