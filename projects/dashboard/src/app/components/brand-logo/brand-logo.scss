@@ -1,0 +1,62 @@
+:host {
+  display: inline-flex;
+}
+
+.brand {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 4px;
+  color: #0d2541;
+  white-space: nowrap;
+}
+
+.brand__mark {
+  width: 28px;
+  height: 28px;
+}
+
+.brand__cube {
+  fill: #fff;
+  stroke: #1687ff;
+  stroke-linejoin: round;
+  stroke-width: 2.5px;
+}
+
+.brand__edge,
+.brand__flake {
+  fill: none;
+  stroke: #1687ff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7px;
+}
+
+.brand__word {
+  display: inline-flex;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.brand__word span:last-child {
+  color: #1687ff;
+}
+
+.brand__caption {
+  grid-column: 1 / -1;
+  padding-left: 10px;
+  color: #40536b;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.brand--compact .brand__mark {
+  width: 25px;
+  height: 25px;
+}
+
+.brand--compact .brand__word {
+  font-size: 17px;
+}

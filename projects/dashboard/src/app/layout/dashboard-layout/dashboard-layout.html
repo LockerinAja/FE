@@ -1,0 +1,109 @@
+<div class="dashboard-shell">
+  @if (mobileMenuOpen) {
+    <button class="sidebar-scrim" type="button" aria-label="Close navigation" (click)="closeOverlays()"></button>
+  }
+
+  <aside class="sidebar" [class.sidebar--open]="mobileMenuOpen">
+    <a class="sidebar__brand" routerLink="/dashboard/overview" (click)="closeOverlays()">
+      <app-brand-logo [showCaption]="true" />
+    </a>
+
+    <p class="sidebar__section-label">PARTNER DASHBOARD</p>
+    <nav class="sidebar__nav" aria-label="Partner dashboard">
+      <a routerLink="/dashboard/overview" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 9.2 10 3l7.2 6.2v7.5h-5v-5H7.8v5h-5z" /></svg>
+        <span>Overview</span>
+      </a>
+      <a routerLink="/dashboard/lockers" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h14v13H3zM7.7 3.5v13m4.6-13v13M3 9.9h14" /><circle cx="5.5" cy="6.7" r=".45" /><circle cx="10" cy="13" r=".45" /></svg>
+        <span>My Lockers</span>
+      </a>
+      <a routerLink="/dashboard/bookings" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="1.5" /><path d="M6.5 2.8v3.4m7-3.4v3.4M3 8.4h14m-10.5 3h2m2.5 0h2m-6.5 2.8h2" /></svg>
+        <span>Bookings</span>
+      </a>
+      <a routerLink="/dashboard/earnings" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 16.5V10m4.7 6.5V5.5m4.6 11V8m4.7 8.5V3.5" /></svg>
+        <span>Earnings</span>
+      </a>
+      <a routerLink="/dashboard/locations" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8.2c0 4.3-6.5 9-6.5 9s-6.5-4.7-6.5-9a6.5 6.5 0 1 1 13 0Z" /><circle cx="10" cy="8.2" r="2.1" /></svg>
+        <span>Location &amp; Settings</span>
+      </a>
+      <a routerLink="/dashboard/support" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1" /><path d="M7.9 7.7a2.1 2.1 0 1 1 3.7 1.3c-.8.9-1.6 1.1-1.6 2.4m0 2.3v.1" /></svg>
+        <span>Support</span>
+      </a>
+    </nav>
+
+    <div class="sidebar__spacer"></div>
+    <div class="sidebar__upgrade">
+      <div class="sidebar__upgrade-icon" aria-hidden="true">✧</div>
+      <strong>Need more lockers?</strong>
+      <p>Expand your location and reach more customers.</p>
+      <a routerLink="/dashboard/support" (click)="closeOverlays()">Request More Lockers <span>›</span></a>
+    </div>
+
+    <button class="sidebar__profile" type="button" (click)="accountOpen = !accountOpen">
+      <span class="sidebar__avatar">PB</span>
+      <span><strong>PT Maju Bersama</strong><small>Partner account</small></span>
+      <span class="sidebar__dots" aria-hidden="true">•••</span>
+    </button>
+  </aside>
+
+  <main class="dashboard-main">
+    <header class="topbar">
+      <button class="topbar__menu" type="button" aria-label="Open navigation" (click)="mobileMenuOpen = true">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar__brand"><app-brand-logo [compact]="true" /></div>
+      <div class="topbar__context">
+        <span>Partner Dashboard</span>
+        <strong>Central Park Mall</strong>
+      </div>
+      <div class="topbar__actions">
+        <button
+          class="topbar__icon-button"
+          type="button"
+          aria-label="Notifications"
+          [attr.aria-expanded]="notificationOpen"
+          (click)="notificationOpen = !notificationOpen; accountOpen = false"
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7.8a5.5 5.5 0 0 0-11 0c0 6-2 6-2 7.3h15c0-1.3-2-1.3-2-7.3ZM8 17h4" /></svg>
+          <i aria-hidden="true"></i>
+        </button>
+        <button
+          class="topbar__account"
+          type="button"
+          [attr.aria-expanded]="accountOpen"
+          (click)="accountOpen = !accountOpen; notificationOpen = false"
+        >
+          <span class="topbar__avatar">PB</span>
+          <span>PT. Maju Bersama</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
+        </button>
+        @if (notificationOpen) {
+          <div class="topbar__popover topbar__popover--notification">
+            <strong>Notifications</strong>
+            <p>You’re all caught up.</p>
+          </div>
+        }
+        @if (accountOpen) {
+          <div class="topbar__popover topbar__popover--account">
+            <strong>PT. Maju Bersama</strong>
+            <span>Partner account · Preview</span>
+            <a routerLink="/dashboard/locations" (click)="closeOverlays()">Location settings</a>
+            <a routerLink="/" (click)="closeOverlays()">Exit dashboard</a>
+          </div>
+        }
+        <span class="topbar__date">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="1.5" /><path d="M6.5 2.8v3.4m7-3.4v3.4M3 8.4h14" /></svg>
+          {{ today }}
+        </span>
+      </div>
+    </header>
+    <section class="dashboard-content">
+      <router-outlet />
+    </section>
+  </main>
+</div>
