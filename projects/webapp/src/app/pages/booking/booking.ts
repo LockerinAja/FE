@@ -10,6 +10,9 @@ import { CourierPinCard } from '../../components/courier-pin-card/courier-pin-ca
   styleUrl: './booking.scss',
 })
 export class Booking {
+  helpOpen = false;
+  actionMessage = '';
+
   readonly booking: BookingSummaryData = {
     status: 'Active Booking',
     locationName: 'Menara BCA',
@@ -23,4 +26,31 @@ export class Booking {
   };
 
   readonly courierPin = '638 270';
+
+  async copyPin(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.courierPin);
+      this.actionMessage = 'Courier PIN copied to clipboard.';
+    } catch {
+      this.actionMessage = 'Unable to copy the PIN on this device.';
+    }
+  }
+
+  async sharePin(): Promise<void> {
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'ChillPod Courier PIN', text: `Courier PIN: ${this.courierPin}` });
+        this.actionMessage = 'Courier PIN shared.';
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return;
+      }
+    }
+
+    await this.copyPin();
+  }
+
+  openLocker(): void {
+    this.actionMessage = 'Locker control is unavailable in this preview.';
+  }
 }
