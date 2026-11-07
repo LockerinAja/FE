@@ -1,0 +1,249 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.welcome-page {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  overflow: hidden;
+  padding: 40px 18px;
+  background: #cfe9fb url('/locker-hero.svg') center / cover no-repeat;
+}
+
+.welcome-page::before {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(236 247 255 / 13%), rgb(255 255 255 / 44%));
+  content: '';
+}
+
+.welcome-page__brand,
+.welcome-card,
+.welcome-page__footer {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-page__brand {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+}
+
+.welcome-card {
+  display: grid;
+  width: min(100%, 430px);
+  justify-items: center;
+  padding: 34px 34px 28px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 22px;
+  background: rgb(255 255 255 / 62%);
+  box-shadow: 0 20px 60px rgb(32 74 106 / 15%);
+  backdrop-filter: blur(12px);
+  text-align: center;
+}
+
+.welcome-card > app-brand-logo {
+  transform: scale(1.45);
+  transform-origin: center;
+}
+
+.welcome-card h1 {
+  margin: 22px 0 0;
+  color: #152d49;
+  font-size: clamp(17px, 3.4vw, 22px);
+  font-weight: 650;
+  letter-spacing: -.5px;
+}
+
+.welcome-card h1 span {
+  color: #1687ff;
+}
+
+.welcome-card__actions {
+  display: grid;
+  width: min(100%, 270px);
+  gap: 10px;
+  margin-top: 34px;
+}
+
+.welcome-button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
+}
+
+.welcome-button:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.welcome-button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.welcome-button--primary {
+  background: #1687ff;
+  box-shadow: 0 7px 16px rgb(22 135 255 / 22%);
+  color: #fff;
+}
+
+.welcome-button--primary:hover:not(:disabled) {
+  background: #0877eb;
+}
+
+.welcome-button--light {
+  border-color: #dbe7f2;
+  background: rgb(255 255 255 / 94%);
+  color: #1d334b;
+}
+
+.welcome-button--light:hover {
+  background: #fff;
+  box-shadow: 0 5px 12px rgb(36 75 111 / 10%);
+}
+
+.welcome-card__divider {
+  width: min(100%, 270px);
+  height: 1px;
+  margin: 28px 0 19px;
+  background: rgb(76 107 134 / 17%);
+}
+
+.welcome-card > p {
+  margin: 0 0 10px;
+  color: #374e66;
+  font-size: 11px;
+}
+
+.welcome-card > .welcome-button {
+  width: min(100%, 270px);
+}
+
+.welcome-card__preview {
+  margin-top: 15px;
+  color: #70849a;
+  font-size: 9px;
+}
+
+.welcome-page__footer {
+  position: absolute;
+  right: 22px;
+  bottom: 16px;
+  color: #4f657a;
+  font-size: 9px;
+}
+
+.welcome-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(12 34 58 / 42%);
+}
+
+.welcome-modal {
+  position: relative;
+  width: min(100%, 390px);
+  padding: 26px;
+  border: 1px solid #e4edf6;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgb(9 32 57 / 22%);
+}
+
+.welcome-modal h2 {
+  margin: 0;
+  color: #17314d;
+  font-size: 18px;
+}
+
+.welcome-modal p {
+  margin: 10px 0 20px;
+  color: #6f8196;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.welcome-modal > .welcome-button {
+  width: 100%;
+}
+
+.welcome-modal__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64758a;
+  cursor: pointer;
+  font-size: 20px;
+}
+
+.partner-form {
+  display: grid;
+  gap: 13px;
+}
+
+.partner-form label {
+  display: grid;
+  gap: 6px;
+  color: #40536b;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.partner-form input {
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dbe5ef;
+  border-radius: 8px;
+  color: #17314d;
+  font-size: 12px;
+}
+
+.welcome-modal__success {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: #e6f8ef;
+  color: #16a368;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+@media (max-width: 520px) {
+  .welcome-page {
+    padding: 30px 14px;
+    background-position: 58% center;
+  }
+
+  .welcome-page__brand {
+    top: 17px;
+    left: 17px;
+  }
+
+  .welcome-card {
+    padding: 30px 22px 24px;
+  }
+}

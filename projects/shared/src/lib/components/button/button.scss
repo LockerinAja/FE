@@ -100,10 +100,11 @@
 }
 
 .button--danger {
-  background: transparent;
-  color: #dc2626;
+  border-color: #ffccd2;
+  background: #ffebee;
+  color: #d32f2f;
 }
 
 .button--danger:hover:not(:disabled) {
-  background: #fff1f1;
+  background: #ffdce1;
 }

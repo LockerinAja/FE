@@ -70,46 +70,8 @@
   display: inline-flex;
   align-items: center;
   justify-self: center;
-  gap: 3px;
   color: inherit;
   text-decoration: none;
-}
-
-.brand__mark {
-  width: 27px;
-  height: 27px;
-}
-
-.brand__cube {
-  fill: #fff;
-  stroke: #368cff;
-  stroke-linejoin: round;
-  stroke-width: 2.5px;
-}
-
-.brand__edge,
-.brand__flake {
-  fill: none;
-  stroke: #368cff;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7px;
-}
-
-.brand__name {
-  display: inline-flex;
-  font-family: Arial, sans-serif;
-  font-size: 19px;
-  font-weight: 750;
-  letter-spacing: -0.8px;
-}
-
-.brand__name span:first-child {
-  color: #12213a;
-}
-
-.brand__name span:last-child {
-  color: #368cff;
 }
 
 .profile-button {
@@ -179,14 +141,5 @@
 @media (min-width: 700px) {
   .app-header {
     min-height: 72px;
-  }
-
-  .brand__mark {
-    width: 32px;
-    height: 32px;
-  }
-
-  .brand__name {
-    font-size: 22px;
   }
 }
