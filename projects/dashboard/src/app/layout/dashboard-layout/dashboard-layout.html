@@ -45,7 +45,7 @@
     </div>
 
     <button class="sidebar__profile" type="button" (click)="accountOpen = !accountOpen">
-      <span class="sidebar__avatar">PB</span>
+      <app-avatar name="PT Maju Bersama" size="small" />
       <span><strong>PT Maju Bersama</strong><small>Partner account</small></span>
       <span class="sidebar__dots" aria-hidden="true">•••</span>
     </button>
@@ -78,7 +78,7 @@
           [attr.aria-expanded]="accountOpen"
           (click)="accountOpen = !accountOpen; notificationOpen = false"
         >
-          <span class="topbar__avatar">PB</span>
+          <app-avatar name="PT Maju Bersama" size="small" />
           <span>PT. Maju Bersama</span>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </button>

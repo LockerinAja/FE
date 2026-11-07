@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { BrandLogo } from '../../components/brand-logo/brand-logo';
+import { Avatar, BrandLogo } from 'shared';
 
 @Component({
   selector: 'app-dashboard-layout',
-  imports: [BrandLogo, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Avatar, BrandLogo, RouterLink, RouterLinkActive, RouterOutlet],
   templateUrl: './dashboard-layout.html',
   styleUrl: './dashboard-layout.scss',
 })

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { BrandLogo } from '../../components/brand-logo/brand-logo';
+import { BrandLogo } from 'shared';
 
 @Component({
   selector: 'app-welcome',

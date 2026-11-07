@@ -6,7 +6,7 @@
   display: inline-grid;
   grid-template-columns: auto auto;
   align-items: center;
-  column-gap: 4px;
+  column-gap: 5px;
   color: #0d2541;
   white-space: nowrap;
 }
@@ -34,9 +34,15 @@
 
 .brand__word {
   display: inline-flex;
+  font-family: inherit;
   font-size: 20px;
   font-weight: 800;
-  letter-spacing: -1px;
+  letter-spacing: -0.8px;
+  line-height: 1;
+}
+
+.brand__word span:first-child {
+  color: #12213a;
 }
 
 .brand__word span:last-child {
@@ -45,16 +51,17 @@
 
 .brand__caption {
   grid-column: 1 / -1;
-  padding-left: 10px;
-  color: #40536b;
-  font-size: 9px;
+  padding-left: 33px;
+  color: #5d718b;
+  font-size: 9.5px;
   font-weight: 600;
-  letter-spacing: 0;
+  letter-spacing: 0.2px;
+  text-transform: uppercase;
 }
 
 .brand--compact .brand__mark {
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
 }
 
 .brand--compact .brand__word {
