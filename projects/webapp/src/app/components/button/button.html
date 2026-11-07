@@ -1,0 +1,18 @@
+<button
+  class="button"
+  [class.button--primary]="variant === 'primary'"
+  [class.button--secondary]="variant === 'secondary'"
+  [class.button--ghost]="variant === 'ghost'"
+  [class.button--success]="variant === 'success'"
+  [class.button--danger]="variant === 'danger'"
+  [class.button--extra-small]="size === 'extra-small'"
+  [class.button--small]="size === 'small'"
+  [class.button--medium]="size === 'medium'"
+  [class.button--large]="size === 'large'"
+  [class.button--full-width]="fullWidth"
+  [type]="type"
+  [disabled]="disabled"
+  [attr.aria-label]="ariaLabel"
+>
+  <ng-content />
+</button>

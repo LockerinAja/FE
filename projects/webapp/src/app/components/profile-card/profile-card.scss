@@ -1,0 +1,49 @@
+:host {
+  display: block;
+}
+
+.profile-card {
+  position: relative;
+  display: flex;
+  min-height: 140px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 16px 16px;
+  border: 1px solid #e9edf4;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(24 44 76 / 3%);
+  text-align: center;
+}
+
+.profile-card__edit {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.profile-card__edit svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7px;
+}
+
+.profile-card__name {
+  margin: 9px 0 2px;
+  color: #1d2b43;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.profile-card__contact {
+  margin: 1px 0 0;
+  color: #78849a;
+  font-size: 11px;
+  line-height: 1.4;
+}
