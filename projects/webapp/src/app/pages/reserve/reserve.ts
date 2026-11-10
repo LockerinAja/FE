@@ -1,7 +1,10 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Button } from '../../components/button/button';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { LocationDto } from 'shared';
 
 type BookingMode = 'NORMAL' | 'COOLING';
 
@@ -18,18 +21,59 @@ interface BookingPreview {
   templateUrl: './reserve.html',
   styleUrl: './reserve.scss',
 })
-export class Reserve {
+export class Reserve implements OnInit {
   readonly durations = [30, 60, 90, 120, 180, 240, 300, 360];
   readonly minimumStart = this.toLocalInputValue(new Date());
   readonly maximumStart = this.toLocalInputValue(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
 
-  location = 'menara-bca-preview';
+  locations: LocationDto[] = [];
+  location = '';
   mode: BookingMode = 'NORMAL';
   durationMin = 120;
   startMode: 'now' | 'scheduled' = 'now';
   scheduledStart = '';
   preview: BookingPreview | null = null;
   formMessage = '';
+  createdBookingPin: string | null = null;
+  isLoading = false;
+
+  constructor(
+    private apiService: ApiService,
+    private authService: AuthService
+  ) {}
+
+  async ngOnInit() {
+    // Auto sign-in anonymous if not authenticated
+    if (!this.authService.isAuthenticated()) {
+      try {
+        await this.authService.signInAnonymously();
+      } catch (error) {
+        console.error('Failed to sign in anonymously:', error);
+        this.formMessage = 'Failed to initialize session. Please refresh the page.';
+        return;
+      }
+    }
+
+    // Load locations from backend
+    this.apiService.getLocations().subscribe({
+      next: (locations) => {
+        this.locations = locations;
+        if (locations.length > 0) {
+          this.location = locations[0].id;
+        }
+      },
+      error: (error) => {
+        console.error('Failed to load locations:', error);
+        // Fallback to mock data
+        this.locations = [{
+          id: 'menara-bca-preview',
+          name: 'Menara BCA',
+          address: 'Grand Indonesia, Thamrin, Jakarta'
+        } as LocationDto];
+        this.location = this.locations[0].id;
+      }
+    });
+  }
 
   reviewBooking(): void {
     if (this.startMode === 'scheduled' && !this.scheduledStart) {
@@ -47,13 +91,50 @@ export class Reserve {
       return;
     }
 
+    const selectedLocation = this.locations.find(loc => loc.id === this.location);
     this.formMessage = '';
     this.preview = {
-      location: 'Menara BCA',
+      location: selectedLocation?.name || 'Unknown Location',
       mode: this.mode,
       durationMin: Number(this.durationMin),
       start,
     };
+  }
+
+  async confirmBooking(): Promise<void> {
+    if (!this.preview) return;
+
+    this.isLoading = true;
+    this.formMessage = '';
+
+    const request = {
+      locationId: this.location,
+      mode: this.mode,
+      durationMin: this.preview.durationMin,
+      ...(this.startMode === 'scheduled' && { start: this.preview.start.toISOString() })
+    };
+
+    this.apiService.createBooking(request).subscribe({
+      next: (response) => {
+        this.isLoading = false;
+        this.createdBookingPin = response.pin;
+        // Show success message and PIN
+        this.formMessage = `Booking created! Your PIN is: ${response.pin}`;
+      },
+      error: (error) => {
+        this.isLoading = false;
+        console.error('Failed to create booking:', error);
+        
+        // Handle specific error codes from backend
+        if (error.status === 409) {
+          this.formMessage = 'No available box for this time slot. Please try a different time.';
+        } else if (error.status === 422) {
+          this.formMessage = error.error?.detail || 'Invalid booking request.';
+        } else {
+          this.formMessage = 'Failed to create booking. Please try again.';
+        }
+      }
+    });
   }
 
   formatStart(date: Date): string {

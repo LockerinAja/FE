@@ -1,0 +1,93 @@
+import { Injectable } from '@angular/core';
+import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { BehaviorSubject, Observable } from 'rxjs';
+import { environment } from '../../../environments/environment';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService {
+  private supabase: SupabaseClient;
+  private currentUserSubject = new BehaviorSubject<User | null>(null);
+  public currentUser$: Observable<User | null> = this.currentUserSubject.asObservable();
+
+  constructor() {
+    this.supabase = createClient(
+      environment.supabase.url,
+      environment.supabase.anonKey
+    );
+    
+    // Auto-refresh session and update current user
+    this.supabase.auth.onAuthStateChange((event, session) => {
+      this.currentUserSubject.next(session?.user ?? null);
+    });
+
+    // Check for existing session on init
+    this.supabase.auth.getSession().then(({ data }) => {
+      this.currentUserSubject.next(data.session?.user ?? null);
+    });
+  }
+
+  /**
+   * Sign in anonymously (for guest users)
+   */
+  async signInAnonymously() {
+    const { data, error } = await this.supabase.auth.signInAnonymously();
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Sign up with email and password
+   */
+  async signUp(email: string, password: string) {
+    const { data, error } = await this.supabase.auth.signUp({ 
+      email, 
+      password 
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Sign in with email and password
+   */
+  async signIn(email: string, password: string) {
+    const { data, error } = await this.supabase.auth.signInWithPassword({ 
+      email, 
+      password 
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  /**
+   * Sign out current user
+   */
+  async signOut() {
+    const { error } = await this.supabase.auth.signOut();
+    if (error) throw error;
+  }
+
+  /**
+   * Get current access token for API requests
+   */
+  async getAccessToken(): Promise<string | null> {
+    const { data } = await this.supabase.auth.getSession();
+    return data.session?.access_token ?? null;
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated(): boolean {
+    return this.currentUserSubject.value !== null;
+  }
+
+  /**
+   * Get current user
+   */
+  getCurrentUser(): User | null {
+    return this.currentUserSubject.value;
+  }
+}
