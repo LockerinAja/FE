@@ -19,30 +19,90 @@
     <app-booking-summary [booking]="booking" />
   </section>
 
-  <a class="home-page__reserve-link" routerLink="/reserve">
-    <span class="home-page__reserve-icon" aria-hidden="true">+</span>
-    <span class="home-page__profile-copy">
-      <strong>Book a Locker</strong>
-      <span>Choose a location and reserve a locker</span>
-    </span>
-    <svg class="home-page__profile-chevron" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="m6 3 5 5-5 5" />
-    </svg>
-  </a>
 
-  <a class="home-page__profile-link" routerLink="/profile">
-    <span class="home-page__profile-icon" aria-hidden="true">
-      <svg viewBox="0 0 20 20">
-        <circle cx="10" cy="6.5" r="3" />
-        <path d="M4.5 16a5.5 5.5 0 0 1 11 0" />
+    <!-- Locker Type -->
+    <div class="home-page__type-section">
+      <p class="home-page__type-label">SELECT LOCKER TYPE</p>
+      <div class="home-page__type-grid">
+
+        <!-- Cooling Locker -->
+        <button
+          type="button"
+          class="home-page__type-card"
+          [class.home-page__type-card--selected]="lockerType === 'cooling'"
+          (click)="lockerType = 'cooling'"
+        >
+          <span class="home-page__type-icon home-page__type-icon--cooling" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.93 4.93l2.12 2.12M16.95 16.95l2.12 2.12M4.93 19.07l2.12-2.12M16.95 7.05l2.12-2.12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="home-page__type-copy">
+            <strong>Cooling Locker</strong>
+            <span>Keep food &amp; drinks cold</span>
+          </div>
+          <span class="home-page__type-radio" aria-hidden="true">
+            <span class="home-page__type-radio-dot"></span>
+          </span>
+        </button>
+
+        <!-- Normal Locker -->
+        <button
+          type="button"
+          class="home-page__type-card"
+          [class.home-page__type-card--selected]="lockerType === 'normal'"
+          (click)="lockerType = 'normal'"
+        >
+          <span class="home-page__type-icon home-page__type-icon--normal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M9 12h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="home-page__type-copy">
+            <strong>Normal Locker</strong>
+            <span>Room temperature dry storage</span>
+          </div>
+          <span class="home-page__type-radio" aria-hidden="true">
+            <span class="home-page__type-radio-dot"></span>
+          </span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Duration Stepper -->
+    <div class="home-page__duration">
+      <div class="home-page__duration-info">
+        <span class="home-page__duration-label">Locker Duration</span>
+        <span class="home-page__duration-hint">Maximum 6 hours/session</span>
+      </div>
+      <div class="home-page__duration-stepper">
+        <button
+          type="button"
+          class="home-page__stepper-btn"
+          (click)="decrement()"
+          [disabled]="durationHours <= 1"
+          aria-label="Decrease duration"
+        >−</button>
+        <span class="home-page__stepper-value">{{ durationHours }} Hour{{ durationHours > 1 ? 's' : '' }}</span>
+        <button
+          type="button"
+          class="home-page__stepper-btn home-page__stepper-btn--add"
+          (click)="increment()"
+          [disabled]="durationHours >= 6"
+          aria-label="Increase duration"
+        >+</button>
+      </div>
+    </div>
+
+    <!-- Book Now -->
+    <button type="button" class="home-page__book-btn" (click)="bookNow()">
+      Book Now
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
       </svg>
-    </span>
-    <span class="home-page__profile-copy">
-      <strong>My Profile</strong>
-      <span>Manage your account details</span>
-    </span>
-    <svg class="home-page__profile-chevron" viewBox="0 0 16 16" aria-hidden="true">
-      <path d="m6 3 5 5-5 5" />
-    </svg>
-  </a>
+    </button>
+
 </main>

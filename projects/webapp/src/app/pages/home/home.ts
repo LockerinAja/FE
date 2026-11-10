@@ -3,6 +3,8 @@ import { RouterLink } from '@angular/router';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { ProfileStore } from '../../services/profile-store';
 
+type LockerType = 'cooling' | 'normal';
+
 @Component({
   selector: 'app-home',
   imports: [BookingSummary, RouterLink],
@@ -23,4 +25,19 @@ export class Home {
       { label: 'Pick Up Deadline', value: '19 Oct 2026, 12:24 PM', tone: 'orange' },
     ],
   };
+
+  lockerType: LockerType = 'cooling';
+  durationHours = 2;
+
+  increment(): void {
+    if (this.durationHours < 6) this.durationHours++;
+  }
+
+  decrement(): void {
+    if (this.durationHours > 1) this.durationHours--;
+  }
+
+  bookNow(): void {
+    console.log('Book Now:', { type: this.lockerType, duration: this.durationHours });
+  }
 }
