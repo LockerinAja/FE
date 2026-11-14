@@ -54,9 +54,7 @@ export class Home implements OnInit {
       }
     } catch (error) {
       console.error('Failed to load home booking data:', error);
-      this.loadError.set(error instanceof HttpErrorResponse && error.status === 0
-        ? 'Could not reach the booking service. Check the API connection and try again.'
-        : 'Unable to check your bookings right now. Please try again.');
+      this.loadError.set(this.apiErrorMessage(error));
     } finally {
       this.isLoading.set(false);
     }
@@ -92,7 +90,7 @@ export class Home implements OnInit {
       ));
 
       if (!availability.available) {
-        this.formMessage.set('No locker is available for this type and duration. Please try another option.');
+        this.formMessage.set('The booking service reports no available locker for this type and duration. Try the other locker type or try again later.');
         return;
       }
 
@@ -105,13 +103,7 @@ export class Home implements OnInit {
       await this.router.navigate(['/booking', response.booking.id]);
     } catch (error) {
       console.error('Failed to create booking:', error);
-      if (error instanceof HttpErrorResponse && error.status === 409) {
-        this.formMessage.set('No locker is available for this type and duration. Please try another option.');
-      } else if (error instanceof HttpErrorResponse && error.status === 422) {
-        this.formMessage.set(error.error?.detail || 'The booking details are invalid.');
-      } else {
-        this.formMessage.set('Unable to complete the booking. Check the API connection and try again.');
-      }
+      this.formMessage.set(this.apiErrorMessage(error, true));
     } finally {
       this.isCreatingBooking.set(false);
     }
@@ -135,5 +127,39 @@ export class Home implements OnInit {
 
   private pinStorageKey(bookingId: string): string {
     return `chillpod:locker-pin:${bookingId}`;
+  }
+
+  private apiErrorMessage(error: unknown, creatingBooking = false): string {
+    if (!(error instanceof HttpErrorResponse)) {
+      return creatingBooking
+        ? 'Unable to complete the booking. Please try again.'
+        : 'Unable to check your bookings right now. Please try again.';
+    }
+
+    if (error.status === 0) {
+      return 'Could not reach the booking service. Check the API connection and try again.';
+    }
+    if (error.status === 401) {
+      return 'Your session could not be verified. Sign in again, then retry.';
+    }
+    if (error.status === 403) {
+      return 'This account is not allowed to make customer bookings.';
+    }
+    if (error.status === 404) {
+      return 'The Menara BCA locker location is not configured in the booking service.';
+    }
+    if (error.status === 409) {
+      return 'No locker is available for this type and duration. Try the other locker type or try again later.';
+    }
+    if (error.status === 422) {
+      return error.error?.detail || 'The booking details were rejected by the booking service.';
+    }
+    if (error.status >= 500) {
+      return 'The booking service could not complete this request. Try again later.';
+    }
+
+    return creatingBooking
+      ? 'Unable to complete the booking. Please try again.'
+      : 'Unable to check your bookings right now. Please try again.';
   }
 }

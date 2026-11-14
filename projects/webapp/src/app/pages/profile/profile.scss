@@ -104,6 +104,17 @@
   outline-offset: 2px;
 }
 
+.profile-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.profile-support__error {
+  color: #b42318 !important;
+}
+
 .profile-dialog--message p {
   margin: 14px 0 0;
   color: #46566e;
@@ -145,4 +156,14 @@
 .profile-dialog--message .profile-dialog__muted {
   color: #8390a5;
   font-size: 11px;
+}
+
+@media (max-width: 420px) {
+  .profile-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .profile-dialog__actions app-button {
+    width: 100%;
+  }
 }

@@ -79,8 +79,18 @@ export class AuthService {
    * Sign out current user
    */
   async signOut() {
-    const { error } = await this.supabase.auth.signOut();
+    const { error } = await this.supabase.auth.signOut({ scope: 'local' });
     if (error) throw error;
+    this.currentUserSubject.next(null);
+  }
+
+  /** Keep an anonymous booking available when the guest signs into an account. */
+  async getAnonymousAccessToken(): Promise<string | null> {
+    const { data, error } = await this.supabase.auth.getSession();
+    if (error) throw error;
+
+    const session = data.session;
+    return session?.user.is_anonymous ? session.access_token : null;
   }
 
   /**

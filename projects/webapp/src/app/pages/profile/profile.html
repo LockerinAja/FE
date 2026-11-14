@@ -66,32 +66,53 @@
           <div class="profile-support__items">
             <article>
               <h3>Booking a locker</h3>
-              <p>On Home, choose Cooling Locker or Normal Locker, set the duration, then tap Book Now. The only available location is Menara BCA.</p>
+              <p>On Home, choose Cooling Locker or Normal Locker, set a duration from 30 minutes to 6 hours, then tap Book Now. The only available location is Menara BCA. Your reservation starts as soon as the booking is accepted.</p>
             </article>
             <article>
               <h3>Your booking details</h3>
-              <p>Current Booking shows your locker number, booking time, and pickup deadline. Check the deadline before leaving your items.</p>
+              <p>Current Booking shows your locker number, locker type, booking time, and pickup deadline. It appears after a successful reservation. Check the deadline before leaving your items, and return to Home to reserve again after it ends.</p>
+            </article>
+            <article>
+              <h3>If your booking does not appear</h3>
+              <p>Refresh the page and make sure you are signed into the same account or guest session used to book. A guest booking can be synced when you sign in. If Home says it could not verify your session or reach the booking service, use Try again after reconnecting.</p>
             </article>
             <article>
               <h3>Keep PINs separate</h3>
-              <p>Your Locker PIN opens your locker. Keep it private. If a driver needs access, generate and share the separate Courier PIN instead.</p>
+              <p>Your Locker PIN opens your locker. Keep it private and do not send it to a driver. If a driver needs access, generate and share the separate Courier PIN instead. You can copy either PIN from Current Booking.</p>
             </article>
             <article>
               <h3>If the locker does not open</h3>
-              <p>Check that your booking is active and that you are at the locker shown in Current Booking. Try Open Locker again, then keep your booking ID and locker number handy when asking for help.</p>
+              <p>Check that your booking is active and that you are at the locker shown in Current Booking. Check your internet connection, then try Open Locker again. If it still fails, keep your booking ID, locker number, and the time of the attempt handy when asking for help. Never include a PIN in a support message.</p>
             </article>
             <article>
               <h3>Cooling or Normal?</h3>
-              <p>Choose Cooling for items that need to stay cold. Choose Normal for room-temperature storage. Both types use the duration you select before booking.</p>
+              <p>Choose Cooling for food or drinks that need to stay cold. Choose Normal for room-temperature storage. The service checks for a free locker matching your choice and selected duration before accepting the booking.</p>
+            </article>
+            <article>
+              <h3>When a booking cannot be made</h3>
+              <p>If no locker is available, try the other locker type or a shorter duration later. If you see a session or connection message, sign in again or restore your internet connection before retrying. Do not submit repeatedly while a request is still processing.</p>
+            </article>
+            <article>
+              <h3>Sign out</h3>
+              <p>Use Log Out to end the current session on this device. If you booked as a guest, sign into or create your account first so the app can transfer that guest booking to your account.</p>
             </article>
           </div>
-          <p class="profile-dialog__muted">Support contact details are not available in the app yet.</p>
+          <p class="profile-dialog__muted">When contacting the ChillPod team, include the issue, approximate time, booking ID if available, and locker number. Never share your Locker PIN, Courier PIN, password, or sign-in link. Support contact details are not available in the app yet.</p>
         } @else {
           <div class="profile-dialog__heading">
             <h2 id="profile-signout-title">Log Out</h2>
             <button class="profile-dialog__close" type="button" aria-label="Close" (click)="signOutNoticeOpen = false">×</button>
           </div>
-          <p>Account sign-out will be available when account access is connected.</p>
+          <p>Log out of this ChillPod session on this device?</p>
+          @if (signOutError) {
+            <p class="profile-support__error" role="alert">{{ signOutError }}</p>
+          }
+          <div class="profile-dialog__actions">
+            <app-button variant="secondary" [disabled]="isSigningOut" (click)="signOutNoticeOpen = false">Cancel</app-button>
+            <app-button variant="danger" [disabled]="isSigningOut" (click)="signOut()">
+              @if (isSigningOut) { Logging out… } @else { Log Out }
+            </app-button>
+          </div>
         }
       </section>
     </div>

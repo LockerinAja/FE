@@ -137,8 +137,8 @@ export class ApiService {
   /**
    * Merge guest bookings into account after signup
    */
-  mergeGuestBookings(guestAccessToken: string): Observable<{ movedCount: number }> {
-    return this.http.post<{ movedCount: number }>(
+  mergeGuestBookings(guestAccessToken: string): Observable<{ moved: number }> {
+    return this.http.post<{ moved: number }>(
       `${this.apiUrl}/me/merge`,
       { guestAccessToken }
     );

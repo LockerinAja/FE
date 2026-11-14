@@ -33,6 +33,11 @@
 
         @if (error) {
           <p class="welcome-form__message welcome-form__message--error" role="alert">{{ error }}</p>
+          @if (hasPendingGuestBookingSync) {
+            <button class="welcome-card__text-button" type="button" [disabled]="isSubmitting" (click)="retryBookingSync()">
+              @if (isSubmitting) { Syncing… } @else { Retry booking sync }
+            </button>
+          }
         }
         @if (message) {
           <p class="welcome-form__message" role="status">{{ message }}</p>
