@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -14,10 +14,10 @@ import { BookingDto } from 'shared';
   styleUrl: './home.scss',
 })
 export class Home implements OnInit {
-  booking: BookingSummaryData | null = null;
-  bookingId: string | null = null;
-  isLoading = true;
-  loadError = '';
+  readonly booking = signal<BookingSummaryData | null>(null);
+  readonly bookingId = signal<string | null>(null);
+  readonly isLoading = signal(true);
+  readonly loadError = signal('');
 
   constructor(
     private apiService: ApiService,
@@ -29,8 +29,8 @@ export class Home implements OnInit {
   }
 
   async loadBooking(): Promise<void> {
-    this.isLoading = true;
-    this.loadError = '';
+    this.isLoading.set(true);
+    this.loadError.set('');
 
     try {
       await this.authService.ensureSession();
@@ -38,21 +38,21 @@ export class Home implements OnInit {
       const booking = active[0] ?? (await firstValueFrom(this.apiService.getMyBookings('upcoming')))[0] ?? null;
 
       if (booking) {
-        this.bookingId = booking.id;
-        this.booking = this.toSummary(booking);
+        this.bookingId.set(booking.id);
+        this.booking.set(this.toSummary(booking));
       } else {
-        this.bookingId = null;
-        this.booking = null;
+        this.bookingId.set(null);
+        this.booking.set(null);
       }
     } catch (error) {
       console.error('Failed to load current booking:', error);
-      this.booking = null;
-      this.bookingId = null;
-      this.loadError = error instanceof HttpErrorResponse && error.status === 0
+      this.booking.set(null);
+      this.bookingId.set(null);
+      this.loadError.set(error instanceof HttpErrorResponse && error.status === 0
         ? 'The booking service could not be reached. Check your connection and try again.'
-        : 'Unable to load your booking right now. Please try again.';
+        : 'Unable to load your booking right now. Please try again.');
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 

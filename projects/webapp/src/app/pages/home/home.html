@@ -5,14 +5,14 @@
     <p class="home-page__intro">Book a locker or check the details of your current booking.</p>
   </section>
 
-  @if (isLoading) {
+  @if (isLoading()) {
     <p class="home-page__state" role="status">Checking your bookings…</p>
-  } @else if (booking) {
+  } @else if (booking(); as currentBooking) {
     <section class="home-page__booking" aria-labelledby="home-booking-heading">
       <div class="home-page__section-heading">
         <h2 id="home-booking-heading">Current Booking</h2>
-        @if (bookingId) {
-          <a [routerLink]="['/booking', bookingId]" aria-label="View booking details">
+        @if (bookingId(); as currentBookingId) {
+          <a [routerLink]="['/booking', currentBookingId]" aria-label="View booking details">
             <span>View details</span>
             <svg viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 8h10m-4-4 4 4-4 4" />
@@ -20,7 +20,7 @@
           </a>
         }
       </div>
-      <app-booking-summary [booking]="booking" />
+      <app-booking-summary [booking]="currentBooking" />
     </section>
   } @else {
     <section class="home-page__book-section" aria-labelledby="home-book-heading">
@@ -46,13 +46,13 @@
         </div>
       </article>
 
-      @if (loadError) {
-        <p class="home-page__state home-page__state--error" role="alert">{{ loadError }}</p>
+      @if (loadError()) {
+        <p class="home-page__state home-page__state--error" role="alert">{{ loadError() }}</p>
         <button class="home-page__retry" type="button" (click)="loadBooking()">Try again</button>
       }
 
       <a class="home-page__book-btn" routerLink="/reserve">
-        Book Now
+        Book a Locker
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d="M4 10h12M11 5l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" />
         </svg>

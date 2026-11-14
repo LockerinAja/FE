@@ -34,6 +34,8 @@
 }
 
 .menu-button {
+  position: relative;
+  z-index: 24;
   justify-self: start;
   display: grid;
   width: 36px;
@@ -82,28 +84,29 @@
 }
 
 .primary-navigation {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: clamp(16px, 4vw, 32px);
+  position: fixed;
+  inset: 0 auto 0 0;
   z-index: 22;
   display: grid;
-  width: min(260px, calc(100vw - 32px));
-  gap: 4px;
-  padding: 8px;
-  border: 1px solid #e9edf4;
-  border-radius: 14px;
+  width: min(320px, calc(100vw - 48px));
+  height: 100vh;
+  height: 100dvh;
+  align-content: start;
+  gap: 6px;
+  padding: 82px 14px 20px;
+  border: 0;
+  border-right: 1px solid #e9edf4;
+  border-radius: 0;
   background: #fff;
-  box-shadow: 0 12px 32px rgb(24 44 76 / 14%);
-  opacity: 0;
+  box-shadow: 10px 0 32px rgb(24 44 76 / 14%);
   pointer-events: none;
-  transform: translateY(-5px);
-  transition: opacity 140ms ease, transform 140ms ease;
+  transform: translateX(-100%);
+  transition: transform 180ms ease;
 }
 
 .primary-navigation--open {
-  opacity: 1;
   pointer-events: auto;
-  transform: translateY(0);
+  transform: translateX(0);
 }
 
 .primary-navigation a {
@@ -135,7 +138,7 @@
   inset: 0;
   z-index: 21;
   border: 0;
-  background: transparent;
+  background: rgb(18 31 52 / 34%);
 }
 
 @media (min-width: 700px) {

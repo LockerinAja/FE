@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
@@ -29,6 +29,7 @@ export class Booking implements OnInit {
   constructor(
     private apiService: ApiService,
     private authService: AuthService,
+    private changeDetector: ChangeDetectorRef,
     private route: ActivatedRoute,
   ) {}
 
@@ -64,6 +65,7 @@ export class Booking implements OnInit {
         : 'Unable to load booking details right now. Please try again.';
     } finally {
       this.isLoading = false;
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -74,10 +76,12 @@ export class Booking implements OnInit {
       next: (response) => {
         this.courierPin = response.pin;
         this.actionMessage = 'Delivery PIN generated successfully.';
+        this.changeDetector.markForCheck();
       },
       error: (error) => {
         console.error('Failed to generate delivery PIN:', error);
         this.actionMessage = 'Failed to generate delivery PIN.';
+        this.changeDetector.markForCheck();
       }
     });
   }
@@ -88,8 +92,10 @@ export class Booking implements OnInit {
     try {
       await navigator.clipboard.writeText(this.courierPin);
       this.actionMessage = 'Courier PIN copied to clipboard.';
+      this.changeDetector.markForCheck();
     } catch {
       this.actionMessage = 'Unable to copy the PIN on this device.';
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -100,6 +106,7 @@ export class Booking implements OnInit {
       try {
         await navigator.share({ title: 'ChillPod Courier PIN', text: `Courier PIN: ${this.courierPin}` });
         this.actionMessage = 'Courier PIN shared.';
+        this.changeDetector.markForCheck();
         return;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError') return;
@@ -115,12 +122,14 @@ export class Booking implements OnInit {
     this.apiService.unlockBox(this.bookingData.id).subscribe({
       next: (response) => {
         this.actionMessage = `Unlock command sent (ID: ${response.commandId}). The locker will open shortly.`;
+        this.changeDetector.markForCheck();
       },
       error: (error) => {
         console.error('Failed to unlock box:', error);
         this.actionMessage = error.status === 409
           ? 'Device is offline. Please try again later.'
           : 'Failed to unlock locker. Please try again.';
+        this.changeDetector.markForCheck();
       }
     });
   }
