@@ -1,5 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -9,7 +10,7 @@ import { BookingMode, LocationDto } from 'shared';
 
 @Component({
   selector: 'app-home',
-  imports: [Button],
+  imports: [Button, FormsModule],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })

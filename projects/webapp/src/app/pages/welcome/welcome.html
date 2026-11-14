@@ -44,7 +44,7 @@
         }
 
         <button class="welcome-button welcome-button--primary" type="submit" [disabled]="loginForm.invalid || isSubmitting">
-          @if (isSubmitting) { Please wait… }
+          @if (isSubmitting) { @if (isSigningUp) { Creating account… } @else { Signing in… } }
           @else if (isSigningUp) { Create account }
           @else { Sign in }
         </button>
