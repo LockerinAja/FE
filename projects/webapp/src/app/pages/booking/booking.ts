@@ -1,7 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { Button } from '../../components/button/button';
@@ -12,7 +11,7 @@ import { BookingDto } from 'shared';
 
 @Component({
   selector: 'app-booking',
-  imports: [CommonModule, RouterLink, BookingSummary, Button, CourierPinCard],
+  imports: [RouterLink, BookingSummary, Button, CourierPinCard],
   templateUrl: './booking.html',
   styleUrl: './booking.scss',
 })
@@ -22,9 +21,11 @@ export class Booking implements OnInit {
   loadError = '';
   noBooking = false;
   booking: BookingSummaryData | null = null;
+  customerPin: string | null = null;
   courierPin: string | null = null;
   bookingData: BookingDto | null = null;
   isLoading = true;
+  isGeneratingDeliveryPin = false;
 
   constructor(
     private apiService: ApiService,
@@ -70,28 +71,30 @@ export class Booking implements OnInit {
   }
 
   async generateDeliveryPin(): Promise<void> {
-    if (!this.bookingData) return;
+    if (!this.bookingData || this.isGeneratingDeliveryPin) return;
 
-    this.apiService.generateDeliveryPin(this.bookingData.id).subscribe({
-      next: (response) => {
-        this.courierPin = response.pin;
-        this.actionMessage = 'Delivery PIN generated successfully.';
-        this.changeDetector.markForCheck();
-      },
-      error: (error) => {
-        console.error('Failed to generate delivery PIN:', error);
-        this.actionMessage = 'Failed to generate delivery PIN.';
-        this.changeDetector.markForCheck();
-      }
-    });
+    this.isGeneratingDeliveryPin = true;
+    this.actionMessage = '';
+    try {
+      const response = await firstValueFrom(this.apiService.generateDeliveryPin(this.bookingData.id));
+      this.courierPin = response.pin;
+      this.saveSessionPin(`chillpod:courier-pin:${this.bookingData.id}`, response.pin);
+      this.actionMessage = 'Courier PIN generated successfully.';
+    } catch (error) {
+      console.error('Failed to generate delivery PIN:', error);
+      this.actionMessage = 'Could not generate a Courier PIN. Please try again.';
+    } finally {
+      this.isGeneratingDeliveryPin = false;
+      this.changeDetector.markForCheck();
+    }
   }
 
-  async copyPin(): Promise<void> {
-    if (!this.courierPin) return;
+  async copyPin(pin: string, label: string): Promise<void> {
+    if (!pin) return;
 
     try {
-      await navigator.clipboard.writeText(this.courierPin);
-      this.actionMessage = 'Courier PIN copied to clipboard.';
+      await navigator.clipboard.writeText(pin);
+      this.actionMessage = `${label} PIN copied to clipboard.`;
       this.changeDetector.markForCheck();
     } catch {
       this.actionMessage = 'Unable to copy the PIN on this device.';
@@ -99,13 +102,13 @@ export class Booking implements OnInit {
     }
   }
 
-  async sharePin(): Promise<void> {
-    if (!this.courierPin) return;
+  async sharePin(pin: string, label: string): Promise<void> {
+    if (!pin) return;
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'ChillPod Courier PIN', text: `Courier PIN: ${this.courierPin}` });
-        this.actionMessage = 'Courier PIN shared.';
+        await navigator.share({ title: `ChillPod ${label} PIN`, text: `${label} PIN: ${pin}` });
+        this.actionMessage = `${label} PIN shared.`;
         this.changeDetector.markForCheck();
         return;
       } catch (error) {
@@ -113,7 +116,7 @@ export class Booking implements OnInit {
       }
     }
 
-    await this.copyPin();
+    await this.copyPin(pin, label);
   }
 
   openLocker(): void {
@@ -136,6 +139,8 @@ export class Booking implements OnInit {
 
   private setBooking(booking: BookingDto): void {
     this.bookingData = booking;
+    this.customerPin = this.readSessionPin(`chillpod:locker-pin:${booking.id}`);
+    this.courierPin = this.readSessionPin(`chillpod:courier-pin:${booking.id}`);
     this.booking = {
       status: this.formatBookingStatus(booking.status),
       locationName: booking.locationName,
@@ -182,5 +187,21 @@ export class Booking implements OnInit {
       minute: '2-digit',
       hour12: true,
     }).format(new Date(isoString));
+  }
+
+  private readSessionPin(key: string): string | null {
+    try {
+      return sessionStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  private saveSessionPin(key: string, pin: string): void {
+    try {
+      sessionStorage.setItem(key, pin);
+    } catch (error) {
+      console.warn('Could not keep the PIN for this browser session:', error);
+    }
   }
 }

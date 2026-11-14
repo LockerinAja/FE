@@ -18,29 +18,56 @@
     <p class="booking-page__message" role="status">Loading booking details…</p>
   } @else if (loadError) {
     <p class="booking-page__message booking-page__message--error" role="alert">{{ loadError }}</p>
-    <a class="booking-page__book-link" routerLink="/reserve">Book a locker</a>
+    <a class="booking-page__book-link" routerLink="/home">Book a locker</a>
   } @else if (booking) {
     <app-booking-summary [booking]="booking" />
   } @else if (noBooking) {
     <section class="booking-page__empty">
       <h2>No booking yet</h2>
       <p>Your booking details will appear here after you reserve a locker.</p>
-      <a class="booking-page__book-link" routerLink="/reserve">Book a locker</a>
+      <a class="booking-page__book-link" routerLink="/home">Book a locker</a>
     </section>
   }
 
-  <section
-    class="booking-page__pin-section"
-    aria-labelledby="booking-pin-heading"
-    *ngIf="courierPin as pin"
-  >
+  @if (bookingData) {
+    <section class="booking-page__pin-section" aria-labelledby="booking-pin-heading">
     <div class="booking-page__section-heading">
       <h2 id="booking-pin-heading">Your PIN Codes</h2>
-      <p>Provide the Courier PIN to the delivery driver.</p>
+      <p>Keep your Locker PIN private. Share a Courier PIN only with your delivery driver.</p>
     </div>
 
-    <app-courier-pin-card [pin]="pin" (copy)="copyPin()" (share)="sharePin()" />
-  </section>
+    @if (customerPin; as pin) {
+      <app-courier-pin-card
+        title="Locker PIN"
+        note="Use this PIN to access your locker. Keep it private."
+        [pin]="pin"
+        (copy)="copyPin(pin, 'Locker')"
+        (share)="sharePin(pin, 'Locker')"
+      />
+    } @else {
+      <p class="booking-page__pin-unavailable">The Locker PIN was only returned when this booking was created, and it is not saved in this browser session.</p>
+    }
+
+    @if (courierPin; as pin) {
+      <app-courier-pin-card
+        title="Courier PIN"
+        note="Send this separate PIN to the delivery driver."
+        [pin]="pin"
+        (copy)="copyPin(pin, 'Courier')"
+        (share)="sharePin(pin, 'Courier')"
+      />
+    } @else {
+      <app-button
+        size="small"
+        [disabled]="isGeneratingDeliveryPin"
+        (click)="generateDeliveryPin()"
+      >
+        @if (isGeneratingDeliveryPin) { Generating… }
+        @else { Generate Courier PIN }
+      </app-button>
+    }
+    </section>
+  }
 
   @if (bookingData) {
     <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" (click)="openLocker()">

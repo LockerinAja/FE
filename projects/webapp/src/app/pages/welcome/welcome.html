@@ -1,0 +1,63 @@
+<main class="welcome-page">
+  <header class="welcome-page__brand"><app-brand-logo [compact]="true" /></header>
+
+  <section class="welcome-card" aria-labelledby="welcome-title">
+    <app-brand-logo />
+
+    @if (isLoginPage) {
+      <h1 id="welcome-title">Welcome <span>Back.</span></h1>
+      <p class="welcome-card__intro">Sign in to continue to your ChillPod bookings.</p>
+
+      <form class="welcome-form" (ngSubmit)="submit()" #loginForm="ngForm">
+        <label>
+          <span>Email address</span>
+          <input
+            name="email"
+            type="email"
+            [(ngModel)]="email"
+            autocomplete="email"
+            required
+          />
+        </label>
+        <label>
+          <span>Password</span>
+          <input
+            name="password"
+            type="password"
+            [(ngModel)]="password"
+            [attr.autocomplete]="isSigningUp ? 'new-password' : 'current-password'"
+            minlength="6"
+            required
+          />
+        </label>
+
+        @if (error) {
+          <p class="welcome-form__message welcome-form__message--error" role="alert">{{ error }}</p>
+        }
+        @if (message) {
+          <p class="welcome-form__message" role="status">{{ message }}</p>
+        }
+
+        <button class="welcome-button welcome-button--primary" type="submit" [disabled]="loginForm.invalid || isSubmitting">
+          @if (isSubmitting) { Please wait… }
+          @else if (isSigningUp) { Create account }
+          @else { Sign in }
+        </button>
+      </form>
+
+      <button class="welcome-card__text-button" type="button" (click)="isSigningUp = !isSigningUp; error = ''; message = ''">
+        {{ isSigningUp ? 'Already have an account? Sign in' : 'New to ChillPod? Create an account' }}
+      </button>
+      <a class="welcome-card__back" routerLink="/">Back to welcome</a>
+    } @else {
+      <h1 id="welcome-title">Your Food, Kept <span>Perfect.</span></h1>
+      <p class="welcome-card__intro">A secure place for your food, drinks, and everyday essentials.</p>
+      <div class="welcome-card__actions">
+        <a class="welcome-button welcome-button--primary" routerLink="/home">Book a locker</a>
+        <a class="welcome-button welcome-button--light" routerLink="/login">Sign in</a>
+      </div>
+    }
+  </section>
+
+  <footer class="welcome-page__footer">ChillPod · Smart locker solutions</footer>
+</main>

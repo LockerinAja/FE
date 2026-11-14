@@ -9,6 +9,8 @@ import { Button } from '../button/button';
 })
 export class CourierPinCard {
   @Input({ required: true }) pin = '';
+  @Input() title = 'Courier PIN';
+  @Input() note = 'Send this PIN to the driver or delivery app.';
 
   @Output() share = new EventEmitter<void>();
   @Output() copy = new EventEmitter<void>();

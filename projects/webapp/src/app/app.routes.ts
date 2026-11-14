@@ -3,8 +3,13 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
     {
         path: '',
-        redirectTo: 'home',
+        loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
         pathMatch: 'full',
+    },
+    {
+        path: 'login',
+        loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
+        data: { login: true },
     },
     {
         path: 'home',
@@ -20,7 +25,7 @@ export const routes: Routes = [
     },
     {
         path: 'reserve',
-        loadComponent: () => import('./pages/reserve/reserve').then((m) => m.Reserve),
+        redirectTo: 'home',
     },
     {
         path: 'profile',

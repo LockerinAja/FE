@@ -1,36 +1,41 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
-import { BookingDto } from 'shared';
+import { Button } from '../../components/button/button';
+import { BookingMode, LocationDto } from 'shared';
 
 @Component({
   selector: 'app-home',
-  imports: [BookingSummary, RouterLink],
+  imports: [Button],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
 export class Home implements OnInit {
-  readonly booking = signal<BookingSummaryData | null>(null);
-  readonly bookingId = signal<string | null>(null);
+  readonly location = signal<LocationDto | null>(null);
+  readonly mode = signal<BookingMode>('COOLING');
+  readonly durationMin = signal(120);
   readonly isLoading = signal(true);
+  readonly isCreatingBooking = signal(false);
   readonly loadError = signal('');
+  readonly formMessage = signal('');
 
   constructor(
-    private apiService: ApiService,
-    private authService: AuthService,
+    private readonly apiService: ApiService,
+    private readonly authService: AuthService,
+    private readonly router: Router,
   ) {}
 
   async ngOnInit(): Promise<void> {
-    await this.loadBooking();
+    await this.loadHome();
   }
 
-  async loadBooking(): Promise<void> {
+  async loadHome(): Promise<void> {
     this.isLoading.set(true);
     this.loadError.set('');
+    this.formMessage.set('');
 
     try {
       await this.authService.ensureSession();
@@ -38,67 +43,97 @@ export class Home implements OnInit {
       const booking = active[0] ?? (await firstValueFrom(this.apiService.getMyBookings('upcoming')))[0] ?? null;
 
       if (booking) {
-        this.bookingId.set(booking.id);
-        this.booking.set(this.toSummary(booking));
-      } else {
-        this.bookingId.set(null);
-        this.booking.set(null);
+        await this.router.navigate(['/booking', booking.id], { replaceUrl: true });
+        return;
+      }
+
+      const locations = await firstValueFrom(this.apiService.getLocations());
+      this.location.set(locations[0] ?? null);
+      if (!this.location()) {
+        this.formMessage.set('The Menara BCA locker is not available right now.');
       }
     } catch (error) {
-      console.error('Failed to load current booking:', error);
-      this.booking.set(null);
-      this.bookingId.set(null);
+      console.error('Failed to load home booking data:', error);
       this.loadError.set(error instanceof HttpErrorResponse && error.status === 0
-        ? 'The booking service could not be reached. Check your connection and try again.'
-        : 'Unable to load your booking right now. Please try again.');
+        ? 'Could not reach the booking service. Check the API connection and try again.'
+        : 'Unable to check your bookings right now. Please try again.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  private toSummary(booking: BookingDto): BookingSummaryData {
-    return {
-      status: this.formatBookingStatus(booking.status),
-      locationName: booking.locationName,
-      locationAddress: '',
-      details: [
-        { label: 'Locker Number', value: booking.boxLabel, tone: 'blue' },
-        { label: 'Duration', value: this.formatDuration(booking.durationMin) },
-        { label: 'Booking Time', value: this.formatDateTime(booking.startTime) },
-        { label: 'Pick Up Deadline', value: this.formatDateTime(booking.endTime), tone: 'orange' },
-      ],
-    };
+  setMode(mode: BookingMode): void {
+    this.mode.set(mode);
+    this.formMessage.set('');
   }
 
-  private formatBookingStatus(status: string): string {
-    const labels: Record<string, string> = {
-      BOOKED: 'Booked',
-      IN_USE: 'In Use',
-      DELIVERED: 'Delivered',
-      PICKED_UP: 'Picked Up',
-      OVERDUE: 'Overdue',
-      COMPLETED: 'Completed',
-      CANCELLED: 'Cancelled',
-    };
-    return labels[status] ?? status;
+  changeDuration(minutes: number): void {
+    this.durationMin.update((current) => Math.min(360, Math.max(30, current + minutes)));
+    this.formMessage.set('');
   }
 
-  private formatDuration(minutes: number): string {
+  async bookNow(): Promise<void> {
+    const location = this.location();
+    if (!location || this.isCreatingBooking()) return;
+
+    this.isCreatingBooking.set(true);
+    this.formMessage.set('');
+
+    try {
+      await this.authService.ensureSession();
+      const start = new Date().toISOString();
+      const mode = this.mode();
+      const durationMin = this.durationMin();
+      const availability = await firstValueFrom(this.apiService.getLocationAvailability(
+        location.id,
+        mode,
+        start,
+        durationMin,
+      ));
+
+      if (!availability.available) {
+        this.formMessage.set('No locker is available for this type and duration. Please try another option.');
+        return;
+      }
+
+      const response = await firstValueFrom(this.apiService.createBooking({
+        locationId: location.id,
+        mode,
+        durationMin,
+      }));
+      this.saveLockerPin(response.booking.id, response.pin);
+      await this.router.navigate(['/booking', response.booking.id]);
+    } catch (error) {
+      console.error('Failed to create booking:', error);
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.formMessage.set('No locker is available for this type and duration. Please try another option.');
+      } else if (error instanceof HttpErrorResponse && error.status === 422) {
+        this.formMessage.set(error.error?.detail || 'The booking details are invalid.');
+      } else {
+        this.formMessage.set('Unable to complete the booking. Check the API connection and try again.');
+      }
+    } finally {
+      this.isCreatingBooking.set(false);
+    }
+  }
+
+  formatDuration(minutes: number): string {
     const hours = Math.floor(minutes / 60);
     const mins = minutes % 60;
-    if (hours && mins) return `${hours} Hours ${mins} Minutes`;
-    if (hours) return `${hours} ${hours === 1 ? 'Hour' : 'Hours'}`;
-    return `${mins} Minutes`;
+    if (hours && mins) return `${hours} hr ${mins} min`;
+    if (hours) return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+    return `${mins} min`;
   }
 
-  private formatDateTime(value: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    }).format(new Date(value));
+  private saveLockerPin(bookingId: string, pin: string): void {
+    try {
+      sessionStorage.setItem(this.pinStorageKey(bookingId), pin);
+    } catch (error) {
+      console.warn('Could not keep the locker PIN for this browser session:', error);
+    }
+  }
+
+  private pinStorageKey(bookingId: string): string {
+    return `chillpod:locker-pin:${bookingId}`;
   }
 }

@@ -27,6 +27,10 @@
               {
                 "glob": "**/*",
                 "input": "projects/dashboard/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/shared/assets"
               }
             ],
             "styles": ["projects/dashboard/src/styles.scss"]
@@ -96,6 +100,10 @@
               {
                 "glob": "**/*",
                 "input": "projects/webapp/public"
+              },
+              {
+                "glob": "**/*",
+                "input": "projects/shared/assets"
               }
             ],
             "styles": ["projects/webapp/src/styles.scss"]
@@ -136,7 +144,8 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "port": 4201
+            "port": 4201,
+            "proxyConfig": "projects/webapp/proxy.conf.cjs"
           }
         },
         "test": {
