@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { CommonModule } from '@angular/common';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { Button } from '../../components/button/button';
 import { CourierPinCard } from '../../components/courier-pin-card/courier-pin-card';
@@ -8,7 +9,7 @@ import { BookingDto } from 'shared';
 
 @Component({
   selector: 'app-booking',
-  imports: [BookingSummary, Button, CourierPinCard],
+  imports: [CommonModule, BookingSummary, Button, CourierPinCard],
   templateUrl: './booking.html',
   styleUrl: './booking.scss',
 })
@@ -45,20 +46,14 @@ export class Booking implements OnInit {
         this.booking = {
           status: this.formatBookingStatus(booking.status),
           locationName: booking.locationName || 'Unknown Location',
-          locationAddress: booking.locationAddress || '',
+          locationAddress: '',
           details: [
-            { label: 'Locker Number', value: booking.boxNumber || 'N/A', tone: 'blue' },
+            { label: 'Locker Number', value: booking.boxLabel || 'N/A', tone: 'blue' },
             { label: 'Duration', value: this.formatDuration(booking.durationMin) },
-            { label: 'Booking Time', value: this.formatDateTime(booking.start) },
-            { label: 'Pick Up Deadline', value: this.formatDateTime(booking.end), tone: 'orange' },
+            { label: 'Booking Time', value: this.formatDateTime(booking.startTime) },
+            { label: 'Pick Up Deadline', value: this.formatDateTime(booking.endTime), tone: 'orange' },
           ],
         };
-
-        // Check if delivery PIN was generated
-        if (booking.deliveryPinGenerated) {
-          // Note: PIN is not returned by API for security, only shown once
-          this.courierPin = null;
-        }
       },
       error: (error) => {
         console.error('Failed to load booking:', error);
