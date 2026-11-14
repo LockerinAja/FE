@@ -16,12 +16,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render the shared app shell', async () => {
+  it('should keep the welcome page outside the authenticated app shell', async () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('app-header')).not.toBeNull();
+    expect(compiled.querySelector('app-header')).toBeNull();
     expect(compiled.querySelector('router-outlet')).not.toBeNull();
   });
 });
