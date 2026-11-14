@@ -54,13 +54,23 @@ export class AuthService {
   /**
    * Sign up with email and password
    */
-  async signUp(email: string, password: string) {
-    const { data, error } = await this.supabase.auth.signUp({ 
-      email, 
-      password 
+  async signUp(email: string, password: string, emailRedirectTo: string) {
+    const { data, error } = await this.supabase.auth.signUp({
+      email,
+      password,
+      options: { emailRedirectTo },
     });
     if (error) throw error;
     return data;
+  }
+
+  async resendSignupConfirmation(email: string, emailRedirectTo: string): Promise<void> {
+    const { error } = await this.supabase.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo },
+    });
+    if (error) throw error;
   }
 
   /**

@@ -21,6 +21,9 @@ export class Welcome {
   password = '';
   message = '';
   error = '';
+  requestStatus = '';
+  confirmationPending = false;
+  isResendingConfirmation = false;
 
   private readonly authService = inject(AuthService);
   private readonly apiService = inject(ApiService);
@@ -42,27 +45,60 @@ export class Welcome {
     this.isSubmitting = true;
     this.error = '';
     this.message = '';
+    this.requestStatus = 'Checking the current session…';
 
     try {
       this.pendingGuestAccessToken ??= await this.authService.getAnonymousAccessToken();
 
       if (this.isSigningUp) {
-        const result = await this.authService.signUp(this.email.trim(), this.password);
+        this.requestStatus = 'Sending your account request and confirmation email…';
+        const result = await this.authService.signUp(
+          this.email.trim(),
+          this.password,
+          this.loginRedirectUrl(),
+        );
         if (!result.session) {
-          this.message = 'Check your email to confirm your account, then sign in.';
+          this.confirmationPending = true;
           return;
         }
       } else {
+        this.requestStatus = 'Signing in…';
         await this.authService.signIn(this.email.trim(), this.password);
       }
 
+      this.requestStatus = 'Checking for a guest booking to sync…';
       if (!(await this.mergeGuestBookings())) return;
+      this.confirmationPending = false;
       await this.router.navigate(['/home']);
     } catch (error) {
       console.error('Customer authentication failed:', error);
       this.error = error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
     } finally {
       this.isSubmitting = false;
+      this.requestStatus = '';
+    }
+  }
+
+  async resendConfirmationEmail(): Promise<void> {
+    if (this.isResendingConfirmation) return;
+    if (!this.email.trim()) {
+      this.error = 'Enter your email address first.';
+      return;
+    }
+
+    this.isResendingConfirmation = true;
+    this.error = '';
+    this.message = '';
+    this.requestStatus = 'Requesting another confirmation email…';
+    try {
+      await this.authService.resendSignupConfirmation(this.email.trim(), this.loginRedirectUrl());
+      this.message = 'If this sign-up is still pending, a new confirmation email has been sent. Check your inbox and spam folder.';
+    } catch (error) {
+      console.error('Could not resend the account confirmation email:', error);
+      this.error = error instanceof Error ? error.message : 'Could not resend the confirmation email. Please try again later.';
+    } finally {
+      this.isResendingConfirmation = false;
+      this.requestStatus = '';
     }
   }
 
@@ -71,12 +107,14 @@ export class Welcome {
 
     this.isSubmitting = true;
     this.error = '';
+    this.requestStatus = 'Syncing your guest booking…';
     try {
       if (await this.mergeGuestBookings()) {
         await this.router.navigate(['/home']);
       }
     } finally {
       this.isSubmitting = false;
+      this.requestStatus = '';
     }
   }
 
@@ -93,5 +131,9 @@ export class Welcome {
       this.error = 'You are signed in, but your previous guest booking could not be synced. Try booking sync again before continuing.';
       return false;
     }
+  }
+
+  private loginRedirectUrl(): string {
+    return new URL('/login', window.location.origin).toString();
   }
 }

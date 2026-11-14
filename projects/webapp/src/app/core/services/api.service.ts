@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 // Import types from shared library
@@ -141,6 +141,6 @@ export class ApiService {
     return this.http.post<{ moved: number }>(
       `${this.apiUrl}/me/merge`,
       { guestAccessToken }
-    );
+    ).pipe(timeout(30_000));
   }
 }

@@ -170,6 +170,41 @@
   color: #b42318;
 }
 
+.welcome-form__status {
+  margin: 0;
+  color: #526980;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.welcome-confirmation {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #cce7d5;
+  border-radius: 10px;
+  background: #f2fbf5;
+  color: #345344;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.welcome-confirmation h2,
+.welcome-confirmation p {
+  margin: 0;
+}
+
+.welcome-confirmation h2 {
+  color: #205b39;
+  font-size: 13px;
+}
+
+.welcome-confirmation .welcome-card__text-button {
+  justify-self: start;
+  margin: 2px 0 0;
+}
+
 .welcome-form > .welcome-button {
   width: 100%;
 }

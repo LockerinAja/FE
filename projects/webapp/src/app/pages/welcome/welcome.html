@@ -42,8 +42,27 @@
         @if (message) {
           <p class="welcome-form__message" role="status">{{ message }}</p>
         }
+        @if (confirmationPending) {
+          <section class="welcome-confirmation" aria-labelledby="confirmation-title">
+            <h2 id="confirmation-title">Check your email</h2>
+            <p>We sent a confirmation link to <strong>{{ email }}</strong>. Open it in this browser to verify your account and return to ChillPod.</p>
+            <p>If it has not arrived, check your spam folder or request another email.</p>
+            <p>If you already opened a confirmation link, return to sign in instead of creating the account again.</p>
+            <button
+              class="welcome-card__text-button"
+              type="button"
+              [disabled]="isResendingConfirmation || isSubmitting"
+              (click)="resendConfirmationEmail()"
+            >
+              @if (isResendingConfirmation) { Sending… } @else { Resend confirmation email }
+            </button>
+          </section>
+        }
+        @if (requestStatus) {
+          <p class="welcome-form__status" role="status" aria-live="polite">{{ requestStatus }}</p>
+        }
 
-        <button class="welcome-button welcome-button--primary" type="submit" [disabled]="loginForm.invalid || isSubmitting">
+        <button class="welcome-button welcome-button--primary" type="submit" [disabled]="loginForm.invalid || isSubmitting || isResendingConfirmation">
           @if (isSubmitting) { @if (isSigningUp) { Creating account… } @else { Signing in… } }
           @else if (isSigningUp) { Create account }
           @else { Sign in }
