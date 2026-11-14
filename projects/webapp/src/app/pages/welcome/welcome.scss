@@ -177,16 +177,28 @@
   line-height: 1.5;
 }
 
+.welcome-confirmation-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  background: rgb(15 30 48 / 44%);
+}
+
 .welcome-confirmation {
   display: grid;
-  gap: 8px;
-  padding: 14px;
+  width: min(100%, 360px);
+  gap: 10px;
+  padding: 22px;
   border: 1px solid #cce7d5;
-  border-radius: 10px;
-  background: #f2fbf5;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(18 31 52 / 22%);
   color: #345344;
-  font-size: 11px;
-  line-height: 1.55;
+  font-size: 12px;
+  line-height: 1.5;
   text-align: left;
 }
 
@@ -197,12 +209,32 @@
 
 .welcome-confirmation h2 {
   color: #205b39;
-  font-size: 13px;
+  font-size: 17px;
 }
 
-.welcome-confirmation .welcome-card__text-button {
-  justify-self: start;
-  margin: 2px 0 0;
+.welcome-confirmation__hint,
+.welcome-confirmation__status {
+  color: #526980;
+}
+
+.welcome-confirmation__success {
+  color: #28744c;
+}
+
+.welcome-confirmation__error {
+  color: #b42318;
+}
+
+.welcome-confirmation__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+  margin-top: 5px;
+}
+
+.welcome-confirmation__actions .welcome-button {
+  min-height: 40px;
+  font-size: 11px;
 }
 
 .welcome-form > .welcome-button {

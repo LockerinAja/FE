@@ -5,8 +5,13 @@
     <app-brand-logo />
 
     @if (isLoginPage) {
-      <h1 id="welcome-title">Welcome <span>Back.</span></h1>
-      <p class="welcome-card__intro">Sign in to continue to your ChillPod bookings.</p>
+      @if (isSigningUp) {
+        <h1 id="welcome-title">Create Your <span>Account.</span></h1>
+        <p class="welcome-card__intro">Create an account to save and manage your ChillPod bookings.</p>
+      } @else {
+        <h1 id="welcome-title">Welcome <span>Back.</span></h1>
+        <p class="welcome-card__intro">Sign in to continue to your ChillPod bookings.</p>
+      }
 
       <form class="welcome-form" (ngSubmit)="submit()" #loginForm="ngForm">
         <label>
@@ -31,7 +36,7 @@
           />
         </label>
 
-        @if (error) {
+        @if (error && !confirmationPending) {
           <p class="welcome-form__message welcome-form__message--error" role="alert">{{ error }}</p>
           @if (hasPendingGuestBookingSync) {
             <button class="welcome-card__text-button" type="button" [disabled]="isSubmitting" (click)="retryBookingSync()">
@@ -39,26 +44,10 @@
             </button>
           }
         }
-        @if (message) {
+        @if (message && !confirmationPending) {
           <p class="welcome-form__message" role="status">{{ message }}</p>
         }
-        @if (confirmationPending) {
-          <section class="welcome-confirmation" aria-labelledby="confirmation-title">
-            <h2 id="confirmation-title">Check your email</h2>
-            <p>We sent a confirmation link to <strong>{{ email }}</strong>. Open it in this browser to verify your account and return to ChillPod.</p>
-            <p>If it has not arrived, check your spam folder or request another email.</p>
-            <p>If you already opened a confirmation link, return to sign in instead of creating the account again.</p>
-            <button
-              class="welcome-card__text-button"
-              type="button"
-              [disabled]="isResendingConfirmation || isSubmitting"
-              (click)="resendConfirmationEmail()"
-            >
-              @if (isResendingConfirmation) { Sending… } @else { Resend confirmation email }
-            </button>
-          </section>
-        }
-        @if (requestStatus) {
+        @if (requestStatus && !confirmationPending) {
           <p class="welcome-form__status" role="status" aria-live="polite">{{ requestStatus }}</p>
         }
 
@@ -69,7 +58,7 @@
         </button>
       </form>
 
-      <button class="welcome-card__text-button" type="button" (click)="isSigningUp = !isSigningUp; error = ''; message = ''">
+      <button class="welcome-card__text-button" type="button" [disabled]="isSubmitting || isResendingConfirmation" (click)="switchAuthMode()">
         {{ isSigningUp ? 'Already have an account? Sign in' : 'New to ChillPod? Create an account' }}
       </button>
       <a class="welcome-card__back" routerLink="/">Back to welcome</a>
@@ -82,6 +71,31 @@
       </div>
     }
   </section>
+
+  @if (confirmationPending) {
+    <div class="welcome-confirmation-backdrop">
+      <section class="welcome-confirmation" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
+        <h2 id="confirmation-title">Check your email</h2>
+        <p>We sent a confirmation link to <strong>{{ email }}</strong>. Confirm it, then sign in.</p>
+        <p class="welcome-confirmation__hint">Already confirmed? Choose “Sign in”.</p>
+        @if (message) {
+          <p class="welcome-confirmation__success" role="status">{{ message }}</p>
+        }
+        @if (error) {
+          <p class="welcome-confirmation__error" role="alert">{{ error }}</p>
+        }
+        @if (requestStatus) {
+          <p class="welcome-confirmation__status" role="status" aria-live="polite">{{ requestStatus }}</p>
+        }
+        <div class="welcome-confirmation__actions">
+          <button class="welcome-button welcome-button--light" type="button" [disabled]="isResendingConfirmation" (click)="continueToSignIn()">Sign in</button>
+          <button class="welcome-button welcome-button--primary" type="button" [disabled]="isResendingConfirmation" (click)="resendConfirmationEmail()">
+            @if (isResendingConfirmation) { Sending… } @else { Resend email }
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 
   <footer class="welcome-page__footer">ChillPod · Smart locker solutions</footer>
 </main>

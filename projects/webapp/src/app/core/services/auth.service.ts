@@ -3,6 +3,39 @@ import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
+const AUTH_REQUEST_TIMEOUT_MS = 20_000;
+
+const authFetchWithTimeout: typeof fetch = async (input, init) => {
+  const url = input instanceof Request ? input.url : String(input);
+  if (!/\/auth\/v1\/(signup|resend|token)(?:[/?#]|$)/.test(url)) {
+    return fetch(input, init);
+  }
+
+  const controller = new AbortController();
+  const originalSignal = init?.signal;
+  const forwardAbort = () => controller.abort(originalSignal?.reason);
+  if (originalSignal?.aborted) forwardAbort();
+  else originalSignal?.addEventListener('abort', forwardAbort, { once: true });
+
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort(new DOMException('Authentication request timed out.', 'TimeoutError'));
+  }, AUTH_REQUEST_TIMEOUT_MS);
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) {
+      throw new DOMException('Authentication request timed out after 20 seconds.', 'TimeoutError');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+    originalSignal?.removeEventListener('abort', forwardAbort);
+  }
+};
+
 @Injectable({
   providedIn: 'root'
 })
@@ -14,7 +47,8 @@ export class AuthService {
   constructor() {
     this.supabase = createClient(
       environment.supabase.url,
-      environment.supabase.anonKey
+      environment.supabase.anonKey,
+      { global: { fetch: authFetchWithTimeout } }
     );
     
     // Auto-refresh session and update current user

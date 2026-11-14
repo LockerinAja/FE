@@ -42,6 +42,7 @@ export class Welcome {
   async submit(): Promise<void> {
     if (this.isSubmitting) return;
 
+    const isSigningUp = this.isSigningUp;
     this.isSubmitting = true;
     this.error = '';
     this.message = '';
@@ -50,7 +51,7 @@ export class Welcome {
     try {
       this.pendingGuestAccessToken ??= await this.authService.getAnonymousAccessToken();
 
-      if (this.isSigningUp) {
+      if (isSigningUp) {
         this.requestStatus = 'Sending your account request and confirmation email…';
         const result = await this.authService.signUp(
           this.email.trim(),
@@ -73,6 +74,12 @@ export class Welcome {
     } catch (error) {
       console.error('Customer authentication failed:', error);
       this.error = error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
+      if (/timed out/i.test(this.error)) {
+        this.confirmationPending = isSigningUp;
+        this.error = isSigningUp
+          ? 'No response from the email service. Check your inbox before trying again; your account may already exist.'
+          : 'Sign-in timed out. Check your connection and try again.';
+      }
     } finally {
       this.isSubmitting = false;
       this.requestStatus = '';
@@ -95,11 +102,32 @@ export class Welcome {
       this.message = 'If this sign-up is still pending, a new confirmation email has been sent. Check your inbox and spam folder.';
     } catch (error) {
       console.error('Could not resend the account confirmation email:', error);
-      this.error = error instanceof Error ? error.message : 'Could not resend the confirmation email. Please try again later.';
+      const detail = error instanceof Error ? error.message : '';
+      this.error = /timed out/i.test(detail)
+        ? 'The email service did not respond. Check your inbox before retrying.'
+        : /rate.?limit|too many|429/i.test(detail)
+          ? 'Too many email requests. Wait a minute before trying again.'
+          : detail || 'Could not resend the confirmation email. Please try again later.';
     } finally {
       this.isResendingConfirmation = false;
       this.requestStatus = '';
     }
+  }
+
+  switchAuthMode(): void {
+    if (this.isSubmitting || this.isResendingConfirmation) return;
+    this.isSigningUp = !this.isSigningUp;
+    this.error = '';
+    this.message = '';
+    this.requestStatus = '';
+  }
+
+  continueToSignIn(): void {
+    this.confirmationPending = false;
+    this.isSigningUp = false;
+    this.error = '';
+    this.message = '';
+    this.requestStatus = '';
   }
 
   async retryBookingSync(): Promise<void> {
