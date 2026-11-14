@@ -14,15 +14,19 @@
     </button>
   </div>
 
-  <app-booking-summary [booking]="booking" />
+  <app-booking-summary *ngIf="booking as bookingSummary" [booking]="bookingSummary" />
 
-  <section class="booking-page__pin-section" aria-labelledby="booking-pin-heading">
+  <section
+    class="booking-page__pin-section"
+    aria-labelledby="booking-pin-heading"
+    *ngIf="courierPin as pin"
+  >
     <div class="booking-page__section-heading">
       <h2 id="booking-pin-heading">Your PIN Codes</h2>
       <p>Provide the Courier PIN to the delivery driver.</p>
     </div>
 
-    <app-courier-pin-card [pin]="courierPin" (copy)="copyPin()" (share)="sharePin()" />
+    <app-courier-pin-card [pin]="pin" (copy)="copyPin()" (share)="sharePin()" />
   </section>
 
   <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" (click)="openLocker()">
