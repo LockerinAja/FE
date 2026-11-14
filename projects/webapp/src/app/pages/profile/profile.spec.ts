@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { Profile } from './profile';
+import { AuthService } from '../../core/services/auth.service';
 
 describe('Profile', () => {
   let component: Profile;
@@ -9,6 +11,10 @@ describe('Profile', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Profile],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { signOut: () => Promise.resolve() } },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Profile);
