@@ -1,21 +1,26 @@
 import { Component, OnInit } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { CommonModule } from '@angular/common';
+import { firstValueFrom } from 'rxjs';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { Button } from '../../components/button/button';
 import { CourierPinCard } from '../../components/courier-pin-card/courier-pin-card';
 import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 import { BookingDto } from 'shared';
 
 @Component({
   selector: 'app-booking',
-  imports: [CommonModule, BookingSummary, Button, CourierPinCard],
+  imports: [CommonModule, RouterLink, BookingSummary, Button, CourierPinCard],
   templateUrl: './booking.html',
   styleUrl: './booking.scss',
 })
 export class Booking implements OnInit {
   helpOpen = false;
   actionMessage = '';
+  loadError = '';
+  noBooking = false;
   booking: BookingSummaryData | null = null;
   courierPin: string | null = null;
   bookingData: BookingDto | null = null;
@@ -23,57 +28,43 @@ export class Booking implements OnInit {
 
   constructor(
     private apiService: ApiService,
+    private authService: AuthService,
     private route: ActivatedRoute,
-    private router: Router
   ) {}
 
-  ngOnInit() {
-    // Get booking ID from route params
-    const bookingId = this.route.snapshot.paramMap.get('id');
-    
-    if (!bookingId) {
-      this.router.navigate(['/profile']);
-      return;
-    }
+  async ngOnInit(): Promise<void> {
+    this.isLoading = true;
+    this.noBooking = false;
+    this.loadError = '';
 
-    // Load booking from API
-    this.apiService.getBooking(bookingId).subscribe({
-      next: (booking) => {
-        this.bookingData = booking;
-        this.isLoading = false;
-        
-        // Transform API data to BookingSummaryData format
-        this.booking = {
-          status: this.formatBookingStatus(booking.status),
-          locationName: booking.locationName || 'Unknown Location',
-          locationAddress: '',
-          details: [
-            { label: 'Locker Number', value: booking.boxLabel || 'N/A', tone: 'blue' },
-            { label: 'Duration', value: this.formatDuration(booking.durationMin) },
-            { label: 'Booking Time', value: this.formatDateTime(booking.startTime) },
-            { label: 'Pick Up Deadline', value: this.formatDateTime(booking.endTime), tone: 'orange' },
-          ],
-        };
-      },
-      error: (error) => {
-        console.error('Failed to load booking:', error);
-        this.isLoading = false;
-        this.actionMessage = 'Failed to load booking details.';
-        
-        // Fallback to mock data for preview
-        this.booking = {
-          status: 'Active Booking',
-          locationName: 'Menara BCA',
-          locationAddress: 'Jl. MH Thamrin No. 1, RT.1/RW.5',
-          details: [
-            { label: 'Locker Number', value: '002', tone: 'blue' },
-            { label: 'Duration', value: '2 Hours' },
-            { label: 'Booking Time', value: '19 Oct 2026, 10:24 AM' },
-            { label: 'Pick Up Deadline', value: '19 Oct 2026, 12:24 PM', tone: 'orange' },
-          ],
-        };
+    try {
+      await this.authService.ensureSession();
+      const bookingId = this.route.snapshot.paramMap.get('id');
+      let booking: BookingDto | null = null;
+
+      if (bookingId) {
+        booking = await firstValueFrom(this.apiService.getBooking(bookingId));
+      } else {
+        const active = await firstValueFrom(this.apiService.getMyBookings('active'));
+        const upcoming = active.length
+          ? []
+          : await firstValueFrom(this.apiService.getMyBookings('upcoming'));
+        booking = active[0] ?? upcoming[0] ?? null;
       }
-    });
+
+      if (booking) {
+        this.setBooking(booking);
+      } else {
+        this.noBooking = true;
+      }
+    } catch (error) {
+      console.error('Failed to load booking:', error);
+      this.loadError = error instanceof HttpErrorResponse && error.status === 0
+        ? 'The booking service could not be reached. Check your connection and try again.'
+        : 'Unable to load booking details right now. Please try again.';
+    } finally {
+      this.isLoading = false;
+    }
   }
 
   async generateDeliveryPin(): Promise<void> {
@@ -127,27 +118,42 @@ export class Booking implements OnInit {
       },
       error: (error) => {
         console.error('Failed to unlock box:', error);
-        
-        if (error.status === 409) {
-          this.actionMessage = 'Device is offline. Please try again later.';
-        } else {
-          this.actionMessage = 'Failed to unlock locker. Please try again.';
-        }
+        this.actionMessage = error.status === 409
+          ? 'Device is offline. Please try again later.'
+          : 'Failed to unlock locker. Please try again.';
       }
     });
   }
 
-  private formatBookingStatus(status: string): string {
-    const statusMap: Record<string, string> = {
-      'BOOKED': 'Booked',
-      'IN_USE': 'In Use',
-      'DELIVERED': 'Delivered',
-      'PICKED_UP': 'Picked Up',
-      'OVERDUE': 'Overdue',
-      'COMPLETED': 'Completed',
-      'CANCELLED': 'Cancelled'
+  private setBooking(booking: BookingDto): void {
+    this.bookingData = booking;
+    this.booking = {
+      status: this.formatBookingStatus(booking.status),
+      locationName: booking.locationName,
+      locationAddress: '',
+      coverImageUrl: booking.locationName.toLowerCase().includes('menara bca')
+        ? '/menara-bca.jpeg'
+        : null,
+      details: [
+        { label: 'Locker Number', value: booking.boxLabel, tone: 'blue' },
+        { label: 'Duration', value: this.formatDuration(booking.durationMin) },
+        { label: 'Booking Time', value: this.formatDateTime(booking.startTime) },
+        { label: 'Pick Up Deadline', value: this.formatDateTime(booking.endTime), tone: 'orange' },
+      ],
     };
-    return statusMap[status] || status;
+  }
+
+  private formatBookingStatus(status: string): string {
+    const labels: Record<string, string> = {
+      BOOKED: 'Booked',
+      IN_USE: 'In Use',
+      DELIVERED: 'Delivered',
+      PICKED_UP: 'Picked Up',
+      OVERDUE: 'Overdue',
+      COMPLETED: 'Completed',
+      CANCELLED: 'Cancelled',
+    };
+    return labels[status] ?? status;
   }
 
   private formatDuration(minutes: number): string {
@@ -159,7 +165,6 @@ export class Booking implements OnInit {
   }
 
   private formatDateTime(isoString: string): string {
-    const date = new Date(isoString);
     return new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'short',
@@ -167,6 +172,6 @@ export class Booking implements OnInit {
       hour: 'numeric',
       minute: '2-digit',
       hour12: true,
-    }).format(date);
+    }).format(new Date(isoString));
   }
 }

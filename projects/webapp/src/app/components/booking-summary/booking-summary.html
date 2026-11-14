@@ -9,7 +9,9 @@
     </span>
     <div class="booking-summary__location">
       <h2>{{ booking.locationName }}</h2>
-      <p>{{ booking.locationAddress }}</p>
+      @if (booking.locationAddress) {
+        <p>{{ booking.locationAddress }}</p>
+      }
     </div>
   </div>
 

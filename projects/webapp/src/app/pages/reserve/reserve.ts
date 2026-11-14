@@ -1,15 +1,17 @@
 import { Component, OnInit } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { Button } from '../../components/button/button';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
-import { LocationDto } from 'shared';
+import { BookingDto, LocationDto } from 'shared';
 
 type BookingMode = 'NORMAL' | 'COOLING';
 
 interface BookingPreview {
-  location: string;
+  location: LocationDto;
   mode: BookingMode;
   durationMin: number;
   start: Date;
@@ -34,48 +36,49 @@ export class Reserve implements OnInit {
   scheduledStart = '';
   preview: BookingPreview | null = null;
   formMessage = '';
+  createdBooking: BookingDto | null = null;
   createdBookingPin: string | null = null;
   isLoading = false;
+  isCheckingAvailability = false;
+  isCreatingBooking = false;
+
+  get selectedLocationAddress(): string {
+    return this.locations.find(item => item.id === this.location)?.address ?? '';
+  }
 
   constructor(
     private apiService: ApiService,
     private authService: AuthService
   ) {}
 
-  async ngOnInit() {
-    // Auto sign-in anonymous if not authenticated
-    if (!this.authService.isAuthenticated()) {
-      try {
-        await this.authService.signInAnonymously();
-      } catch (error) {
-        console.error('Failed to sign in anonymously:', error);
-        this.formMessage = 'Failed to initialize session. Please refresh the page.';
-        return;
-      }
-    }
+  async ngOnInit(): Promise<void> {
+    this.isLoading = true;
+    this.formMessage = '';
 
-    // Load locations from backend
-    this.apiService.getLocations().subscribe({
-      next: (locations) => {
-        this.locations = locations;
-        if (locations.length > 0) {
-          this.location = locations[0].id;
-        }
-      },
-      error: (error) => {
-        console.error('Failed to load locations:', error);
-        // Fallback to mock data
-        this.locations = [{
-          id: 'menara-bca-preview',
-          name: 'Menara BCA',
-          address: 'Grand Indonesia, Thamrin, Jakarta'
-        } as LocationDto];
-        this.location = this.locations[0].id;
+    try {
+      await this.authService.ensureSession();
+      this.locations = await firstValueFrom(this.apiService.getLocations());
+      this.location = this.locations[0]?.id ?? '';
+      if (!this.locations.length) {
+        this.formMessage = 'There are no locker locations available right now.';
       }
-    });
+    } catch (error) {
+      console.error('Failed to load locations:', error);
+      this.locations = [];
+      this.location = '';
+      this.formMessage = 'Unable to connect to the booking service. Please try again later.';
+    } finally {
+      this.isLoading = false;
+    }
   }
 
-  reviewBooking(): void {
+  async reviewBooking(): Promise<void> {
+    this.formMessage = '';
+
+    if (!this.location) {
+      this.formMessage = 'Choose an available locker location.';
+      return;
+    }
     if (this.startMode === 'scheduled' && !this.scheduledStart) {
       this.formMessage = 'Choose a start time for your booking.';
       return;
@@ -92,19 +95,44 @@ export class Reserve implements OnInit {
     }
 
     const selectedLocation = this.locations.find(loc => loc.id === this.location);
-    this.formMessage = '';
-    this.preview = {
-      location: selectedLocation?.name || 'Unknown Location',
-      mode: this.mode,
-      durationMin: Number(this.durationMin),
-      start,
-    };
+    if (!selectedLocation) {
+      this.formMessage = 'That locker location is no longer available. Reload the page and try again.';
+      return;
+    }
+
+    this.isCheckingAvailability = true;
+    try {
+      await this.authService.ensureSession();
+      const availability = await firstValueFrom(this.apiService.getLocationAvailability(
+        selectedLocation.id,
+        this.mode,
+        start.toISOString(),
+        Number(this.durationMin),
+      ));
+
+      if (!availability.available) {
+        this.formMessage = 'No locker is available for that time. Choose a different start time or duration.';
+        return;
+      }
+
+      this.preview = {
+        location: selectedLocation,
+        mode: this.mode,
+        durationMin: Number(this.durationMin),
+        start,
+      };
+    } catch (error) {
+      console.error('Failed to check locker availability:', error);
+      this.formMessage = 'Unable to check availability. Please try again later.';
+    } finally {
+      this.isCheckingAvailability = false;
+    }
   }
 
   async confirmBooking(): Promise<void> {
-    if (!this.preview) return;
+    if (!this.preview || this.isCreatingBooking) return;
 
-    this.isLoading = true;
+    this.isCreatingBooking = true;
     this.formMessage = '';
 
     const request = {
@@ -114,30 +142,29 @@ export class Reserve implements OnInit {
       ...(this.startMode === 'scheduled' && { start: this.preview.start.toISOString() })
     };
 
-    this.apiService.createBooking(request).subscribe({
-      next: (response) => {
-        this.isLoading = false;
-        this.createdBookingPin = response.pin;
-        // Show success message and PIN
-        this.formMessage = `Booking created! Your PIN is: ${response.pin}`;
-      },
-      error: (error) => {
-        this.isLoading = false;
-        console.error('Failed to create booking:', error);
-        
-        // Handle specific error codes from backend
-        if (error.status === 409) {
-          this.formMessage = 'No available box for this time slot. Please try a different time.';
-        } else if (error.status === 422) {
-          this.formMessage = error.error?.detail || 'Invalid booking request.';
-        } else {
-          this.formMessage = 'Failed to create booking. Please try again.';
-        }
+    try {
+      await this.authService.ensureSession();
+      const response = await firstValueFrom(this.apiService.createBooking(request));
+      this.createdBooking = response.booking;
+      this.createdBookingPin = response.pin;
+      this.preview = null;
+    } catch (error) {
+      console.error('Failed to create booking:', error);
+
+      if (error instanceof HttpErrorResponse && error.status === 409) {
+        this.formMessage = 'No locker is available for that time. Choose a different start time or duration.';
+      } else if (error instanceof HttpErrorResponse && error.status === 422) {
+        this.formMessage = error.error?.detail || 'The booking details are invalid.';
+      } else {
+        this.formMessage = 'Unable to create the booking. Please try again later.';
       }
-    });
+    } finally {
+      this.isCreatingBooking = false;
+    }
   }
 
-  formatStart(date: Date): string {
+  formatStart(value: Date | string): string {
+    const date = value instanceof Date ? value : new Date(value);
     return new Intl.DateTimeFormat('en-GB', {
       day: 'numeric',
       month: 'short',

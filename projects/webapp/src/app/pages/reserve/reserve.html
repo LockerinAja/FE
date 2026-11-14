@@ -10,14 +10,41 @@
     <p>Choose a location, locker mode, and booking duration.</p>
   </header>
 
-  @if (!preview) {
+  @if (createdBooking) {
+    <section class="reserve-confirmation" aria-labelledby="reserve-success-title">
+      <span class="reserve-confirmation__icon" aria-hidden="true">✓</span>
+      <h2 id="reserve-success-title">Booking confirmed</h2>
+      <p class="reserve-confirmation__note">Your locker has been reserved.</p>
+      <dl>
+        <div><dt>Location</dt><dd>{{ createdBooking.locationName }}</dd></div>
+        <div><dt>Locker Number</dt><dd>{{ createdBooking.boxLabel }}</dd></div>
+        <div><dt>Duration</dt><dd>{{ formatDuration(createdBooking.durationMin) }}</dd></div>
+        <div><dt>Start Time</dt><dd>{{ formatStart(createdBooking.startTime) }}</dd></div>
+      </dl>
+      @if (createdBookingPin) {
+        <p class="reserve-confirmation__pin-label">Locker PIN</p>
+        <p class="reserve-confirmation__pin">{{ createdBookingPin }}</p>
+      }
+      <div class="reserve-confirmation__actions">
+        <a class="reserve-confirmation__home" [routerLink]="['/booking', createdBooking.id]">View Booking</a>
+        <a class="reserve-confirmation__home" routerLink="/home">Return to Home</a>
+      </div>
+    </section>
+  } @else if (!preview) {
     <form class="reserve-form" #reserveForm="ngForm" (ngSubmit)="reviewBooking()">
       <label class="reserve-form__field">
         <span>Locker Location</span>
-        <select name="location" [(ngModel)]="location" required>
-          <option value="menara-bca-preview">Menara BCA</option>
+        <select name="location" [(ngModel)]="location" [disabled]="isLoading || locations.length === 0" required>
+          <option value="" disabled>Select a location</option>
+          @for (item of locations; track item.id) {
+            <option [value]="item.id">{{ item.name }} ({{ item.freeNow }} available)</option>
+          }
         </select>
-        <small>Jl. MH Thamrin No. 1, Jakarta Pusat</small>
+        @if (locations.length) {
+          <small>{{ selectedLocationAddress }}</small>
+        } @else if (isLoading) {
+          <small>Loading locker locations…</small>
+        }
       </label>
 
       <fieldset class="reserve-form__group">
@@ -77,25 +104,31 @@
         <p class="reserve-form__message" role="alert">{{ formMessage }}</p>
       }
 
-      <app-button type="submit" size="large" [fullWidth]="true">Review Booking</app-button>
+      <app-button type="submit" size="large" [fullWidth]="true" [disabled]="isLoading || isCheckingAvailability || locations.length === 0">
+        {{ isCheckingAvailability ? 'Checking availability…' : 'Review Booking' }}
+      </app-button>
     </form>
   } @else {
     <section class="reserve-confirmation" aria-labelledby="reserve-confirmation-title">
       <span class="reserve-confirmation__icon" aria-hidden="true">✓</span>
-      <h2 id="reserve-confirmation-title">Booking Preview</h2>
-      <p class="reserve-confirmation__note">Review these details before connecting to booking services.</p>
+      <h2 id="reserve-confirmation-title">Review Your Booking</h2>
+      <p class="reserve-confirmation__note">Availability has been checked. Confirm to reserve your locker.</p>
       <dl>
-        <div><dt>Location</dt><dd>{{ preview.location }}</dd></div>
+        <div><dt>Location</dt><dd>{{ preview.location.name }}</dd></div>
         <div><dt>Locker Mode</dt><dd>{{ preview.mode === 'COOLING' ? 'Cooling' : 'Standard' }}</dd></div>
         <div><dt>Duration</dt><dd>{{ formatDuration(preview.durationMin) }}</dd></div>
         <div><dt>Start Time</dt><dd>{{ formatStart(preview.start) }}</dd></div>
       </dl>
-      <p class="reserve-confirmation__disclaimer">This preview does not reserve a locker.</p>
+      @if (formMessage) {
+        <p class="reserve-form__message" role="alert">{{ formMessage }}</p>
+      }
       <div class="reserve-confirmation__actions">
         <app-button variant="secondary" size="medium" [fullWidth]="true" (click)="preview = null">
           Edit Details
         </app-button>
-        <a class="reserve-confirmation__home" routerLink="/home">Return to Home</a>
+        <app-button size="medium" [fullWidth]="true" [disabled]="isCreatingBooking" (click)="confirmBooking()">
+          {{ isCreatingBooking ? 'Booking…' : 'Confirm Booking' }}
+        </app-button>
       </div>
     </section>
   }

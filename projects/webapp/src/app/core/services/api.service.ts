@@ -4,31 +4,18 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 // Import types from shared library
-import { 
-  LocationDto, 
-  BookingDto, 
-  BookingMode, 
-  BookingStatus 
+import {
+  BookingDto,
+  BookingMode,
+  CreateBookingRequest,
+  CreateBookingResponse,
+  DeliveryPinResponse,
+  LocationDto,
 } from 'shared';
-
-export interface CreateBookingRequest {
-  locationId: string;
-  mode: BookingMode;
-  start?: string;
-  durationMin: number;
-}
-
-export interface CreateBookingResponse {
-  bookingId: string;
-  pin: string;
-}
 
 export interface AvailabilityResponse {
   available: boolean;
-}
-
-export interface DeliveryPinResponse {
-  pin: string;
+  freeBoxes: number;
 }
 
 export interface CommandResponse {

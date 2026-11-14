@@ -14,7 +14,20 @@
     </button>
   </div>
 
-  <app-booking-summary *ngIf="booking as bookingSummary" [booking]="bookingSummary" />
+  @if (isLoading) {
+    <p class="booking-page__message" role="status">Loading booking details…</p>
+  } @else if (loadError) {
+    <p class="booking-page__message booking-page__message--error" role="alert">{{ loadError }}</p>
+    <a class="booking-page__book-link" routerLink="/reserve">Book a locker</a>
+  } @else if (booking) {
+    <app-booking-summary [booking]="booking" />
+  } @else if (noBooking) {
+    <section class="booking-page__empty">
+      <h2>No booking yet</h2>
+      <p>Your booking details will appear here after you reserve a locker.</p>
+      <a class="booking-page__book-link" routerLink="/reserve">Book a locker</a>
+    </section>
+  }
 
   <section
     class="booking-page__pin-section"
@@ -29,12 +42,14 @@
     <app-courier-pin-card [pin]="pin" (copy)="copyPin()" (share)="sharePin()" />
   </section>
 
-  <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" (click)="openLocker()">
-    <span>Open Locker</span>
-    <svg viewBox="0 0 20 20" aria-hidden="true">
-      <path d="M3.5 10h12m-5-5 5 5-5 5" />
-    </svg>
-  </app-button>
+  @if (bookingData) {
+    <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" (click)="openLocker()">
+      <span>Open Locker</span>
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path d="M3.5 10h12m-5-5 5 5-5 5" />
+      </svg>
+    </app-button>
+  }
 
   @if (actionMessage) {
     <p class="booking-page__message" role="status" aria-live="polite">{{ actionMessage }}</p>

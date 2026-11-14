@@ -34,7 +34,21 @@ export class AuthService {
   async signInAnonymously() {
     const { data, error } = await this.supabase.auth.signInAnonymously();
     if (error) throw error;
+    this.currentUserSubject.next(data.user ?? null);
     return data;
+  }
+
+  /** Ensure every customer request has a Supabase JWT for the backend. */
+  async ensureSession(): Promise<void> {
+    const { data, error } = await this.supabase.auth.getSession();
+    if (error) throw error;
+
+    if (data.session) {
+      this.currentUserSubject.next(data.session.user);
+      return;
+    }
+
+    await this.signInAnonymously();
   }
 
   /**

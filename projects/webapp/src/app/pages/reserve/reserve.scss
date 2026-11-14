@@ -234,8 +234,7 @@
   font-size: 17px;
 }
 
-.reserve-confirmation__note,
-.reserve-confirmation__disclaimer {
+.reserve-confirmation__note {
   margin: 5px 0 0;
   color: #71809a;
   font-size: 10px;
@@ -270,8 +269,18 @@
   text-align: right;
 }
 
-.reserve-confirmation__disclaimer {
-  color: #a66b16;
+.reserve-confirmation__pin-label {
+  margin: 16px 0 4px;
+  color: #71809a;
+  font-size: 11px;
+}
+
+.reserve-confirmation__pin {
+  margin: 0;
+  color: #17263d;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: 0.16em;
 }
 
 .reserve-confirmation__actions {

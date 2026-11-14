@@ -1,8 +1,10 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
-import { ActivatedRoute, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 
 import { Booking } from './booking';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
 
 describe('Booking', () => {
   let component: Booking;
@@ -12,12 +14,9 @@ describe('Booking', () => {
     await TestBed.configureTestingModule({
       imports: [Booking],
       providers: [
-        provideHttpClient(),
-        {
-          provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => null } } },
-        },
-        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+        provideRouter([]),
+        { provide: ApiService, useValue: { getMyBookings: () => of([]) } },
+        { provide: AuthService, useValue: { ensureSession: () => Promise.resolve() } },
       ],
     }).compileComponents();
 

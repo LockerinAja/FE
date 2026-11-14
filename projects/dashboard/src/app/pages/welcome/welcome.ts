@@ -11,7 +11,6 @@ import { BrandLogo } from 'shared';
 })
 export class Welcome {
   partnerFormOpen = false;
-  bookingInfoOpen = false;
   applicationSent = false;
 
   submitPartnerForm(): void {

@@ -5,9 +5,9 @@
     <app-brand-logo />
     <h1 id="welcome-title">Your Food, Kept <span>Perfect.</span></h1>
     <div class="welcome-card__actions">
-      <button class="welcome-button welcome-button--primary" type="button" (click)="bookingInfoOpen = true">
+      <a class="welcome-button welcome-button--primary" href="https://thankful-pond-051daf600.6.azurestaticapps.net">
         Book a locker
-      </button>
+      </a>
       <a class="welcome-button welcome-button--light" routerLink="/dashboard/overview">Sign in</a>
     </div>
     <div class="welcome-card__divider"></div>
@@ -19,17 +19,6 @@
   </section>
 
   <footer class="welcome-page__footer">ChillPod · Smart locker solutions</footer>
-
-  @if (bookingInfoOpen) {
-    <div class="welcome-modal-backdrop" (click)="bookingInfoOpen = false">
-      <section class="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="booking-info-title" (click)="$event.stopPropagation()">
-        <button class="welcome-modal__close" type="button" aria-label="Close" (click)="bookingInfoOpen = false">×</button>
-        <h2 id="booking-info-title">Book a ChillPod locker</h2>
-        <p>Customer booking will open in the ChillPod webapp. That connection will be added after both frontends are configured.</p>
-        <button class="welcome-button welcome-button--primary" type="button" (click)="bookingInfoOpen = false">Got it</button>
-      </section>
-    </div>
-  }
 
   @if (partnerFormOpen) {
     <div class="welcome-modal-backdrop" (click)="closePartnerForm()">
