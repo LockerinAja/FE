@@ -1,4 +1,4 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BrandLogo } from 'shared';
@@ -10,7 +10,7 @@ import { AuthService } from '../../core/services/auth.service';
   templateUrl: './welcome.html',
   styleUrl: './welcome.scss',
 })
-export class Welcome implements OnInit {
+export class Welcome {
   readonly isLoginPage: boolean;
 
   isSigningUp = false;
@@ -26,12 +26,6 @@ export class Welcome implements OnInit {
 
   constructor() {
     this.isLoginPage = this.route.snapshot.data['login'] === true;
-  }
-
-  async ngOnInit(): Promise<void> {
-    if (this.isLoginPage && await this.authService.getAccessToken()) {
-      await this.router.navigate(['/home'], { replaceUrl: true });
-    }
   }
 
   async submit(): Promise<void> {
