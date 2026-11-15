@@ -1,24 +1,10 @@
+@let selectedLocation = location();
 <main class="home-page">
   <header class="home-page__welcome">
     <p class="home-page__eyebrow">Welcome to ChillPod</p>
     <h1>Store it safely.</h1>
-    <p class="home-page__intro">Reserve a locker at Menara BCA for your food and personal items.</p>
+    <p class="home-page__intro">Reserve a locker for your food and personal items.</p>
   </header>
-
-  <article class="home-page__location-card" aria-label="Locker location: Menara BCA">
-    <img class="home-page__location-image" src="/menara-bca.jpeg" alt="Menara BCA in Jakarta" />
-    <span class="home-page__location-overlay" aria-hidden="true"></span>
-    <div class="home-page__location-info">
-      <strong class="home-page__location-name">
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="M16 8.3c0 4.2-6 9-6 9s-6-4.8-6-9a6 6 0 1 1 12 0Z" />
-          <circle cx="10" cy="8" r="2" />
-        </svg>
-        Menara BCA
-      </strong>
-      <span class="home-page__location-address">Jl. M.H. Thamrin, Jakarta Pusat</span>
-    </div>
-  </article>
 
   @if (isLoading()) {
     <p class="home-page__state" role="status">Checking your bookings…</p>
@@ -27,11 +13,33 @@
       <p>{{ loadError() }}</p>
       <button type="button" (click)="loadHome()">Try again</button>
     </div>
-  } @else {
+  } @else if (selectedLocation) {
+    <article class="home-page__location-card" [attr.aria-label]="'Locker location: ' + selectedLocation.name">
+      @if (locationPhoto(); as photo) {
+        <img class="home-page__location-image" [src]="photo" alt="" />
+        <span class="home-page__location-overlay" aria-hidden="true"></span>
+      }
+      <div class="home-page__location-info">
+        <strong class="home-page__location-name">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M16 8.3c0 4.2-6 9-6 9s-6-4.8-6-9a6 6 0 1 1 12 0Z" />
+            <circle cx="10" cy="8.3" r="2" />
+          </svg>
+          {{ selectedLocation.name }}
+        </strong>
+        @if (selectedLocation.address) {
+          <span class="home-page__location-address">{{ selectedLocation.address }}</span>
+        }
+      </div>
+    </article>
+
     <section class="home-page__book-section" aria-labelledby="home-book-heading">
       <div class="home-page__book-heading">
         <h2 id="home-book-heading">Book a Locker</h2>
         <p>Choose a locker type and how long you need it.</p>
+        @if (selectedLocation.freeNow === 0) {
+          <p>No lockers are available at this location right now.</p>
+        }
       </div>
 
       <form class="home-form" (ngSubmit)="bookNow()">
@@ -98,12 +106,14 @@
           type="submit"
           size="large"
           [fullWidth]="true"
-          [disabled]="isCreatingBooking() || !location()"
+          [disabled]="isCreatingBooking()"
         >
           @if (isCreatingBooking()) { Booking… }
           @else { Book Now }
         </app-button>
       </form>
     </section>
+  } @else {
+    <p class="home-page__state" role="status">No locker locations are available right now.</p>
   }
 </main>

@@ -46,9 +46,13 @@
   text-align: center;
 }
 
+.welcome-page__brand > app-brand-logo,
 .welcome-card > app-brand-logo {
   transform: scale(1.45);
-  transform-origin: center;
+}
+
+.welcome-page__brand > app-brand-logo {
+  transform-origin: top left;
 }
 
 .welcome-card h1 {
@@ -85,13 +89,8 @@
   transition: transform 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
 
-.welcome-button:hover:not(:disabled) {
+.welcome-button:hover {
   transform: translateY(-1px);
-}
-
-.welcome-button:disabled {
-  cursor: not-allowed;
-  opacity: .48;
 }
 
 .welcome-button--primary {
@@ -100,7 +99,7 @@
   color: #fff;
 }
 
-.welcome-button--primary:hover:not(:disabled) {
+.welcome-button--primary:hover {
   background: #0877eb;
 }
 
@@ -115,121 +114,12 @@
   box-shadow: 0 5px 12px rgb(36 75 111 / 10%);
 }
 
-.welcome-card__divider {
-  width: min(100%, 270px);
-  height: 1px;
-  margin: 28px 0 19px;
-  background: rgb(76 107 134 / 17%);
-}
-
-.welcome-card > p {
-  margin: 0 0 10px;
-  color: #374e66;
-  font-size: 11px;
-}
-
-.welcome-card > .welcome-button {
-  width: min(100%, 270px);
-}
-
-.welcome-card__preview {
-  margin-top: 15px;
-  color: #70849a;
-  font-size: 9px;
-}
-
 .welcome-page__footer {
   position: absolute;
   right: 22px;
   bottom: 16px;
   color: #4f657a;
   font-size: 9px;
-}
-
-.welcome-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  background: rgb(12 34 58 / 42%);
-}
-
-.welcome-modal {
-  position: relative;
-  width: min(100%, 390px);
-  padding: 26px;
-  border: 1px solid #e4edf6;
-  border-radius: 16px;
-  background: #fff;
-  box-shadow: 0 20px 60px rgb(9 32 57 / 22%);
-}
-
-.welcome-modal h2 {
-  margin: 0;
-  color: #17314d;
-  font-size: 18px;
-}
-
-.welcome-modal p {
-  margin: 10px 0 20px;
-  color: #6f8196;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.welcome-modal > .welcome-button {
-  width: 100%;
-}
-
-.welcome-modal__close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  width: 30px;
-  height: 30px;
-  border: 0;
-  border-radius: 50%;
-  background: #f1f5f9;
-  color: #64758a;
-  cursor: pointer;
-  font-size: 20px;
-}
-
-.partner-form {
-  display: grid;
-  gap: 13px;
-}
-
-.partner-form label {
-  display: grid;
-  gap: 6px;
-  color: #40536b;
-  font-size: 11px;
-  font-weight: 600;
-}
-
-.partner-form input {
-  min-height: 40px;
-  padding: 0 10px;
-  border: 1px solid #dbe5ef;
-  border-radius: 8px;
-  color: #17314d;
-  font-size: 12px;
-}
-
-.welcome-modal__success {
-  display: grid;
-  width: 42px;
-  height: 42px;
-  place-items: center;
-  margin-bottom: 14px;
-  border-radius: 50%;
-  background: #e6f8ef;
-  color: #16a368;
-  font-size: 21px;
-  font-weight: 700;
 }
 
 @media (max-width: 520px) {

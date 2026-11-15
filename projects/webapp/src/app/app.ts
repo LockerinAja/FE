@@ -23,7 +23,12 @@ export class App {
   constructor() {
     this.updateHeader(this.router.url);
     this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => this.updateHeader(event.urlAfterRedirects));
+      .subscribe((event) => {
+        this.updateHeader(event.urlAfterRedirects);
+        if (this.router.lastSuccessfulNavigation()?.extras.state?.['guestBookingSyncFailed'] === true) {
+          this.notice.set('You are signed in. Your guest bookings could not be moved to this account.');
+        }
+      });
     effect((onCleanup) => {
       if (!this.showHeader()) return;
       const stream = this.live.connect().subscribe((event) => {

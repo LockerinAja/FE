@@ -1,8 +1,9 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, computed, OnInit, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { getLocationPhoto } from '../../core/location-photo';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Button } from '../../components/button/button';
@@ -16,6 +17,10 @@ import { BookingMode, LocationDto } from 'shared';
 })
 export class Home implements OnInit {
   readonly location = signal<LocationDto | null>(null);
+  readonly locationPhoto = computed(() => {
+    const location = this.location();
+    return location ? getLocationPhoto(location.name) : null;
+  });
   readonly mode = signal<BookingMode>('COOLING');
   readonly durationMin = signal(120);
   readonly isLoading = signal(true);
@@ -50,9 +55,6 @@ export class Home implements OnInit {
 
       const locations = await firstValueFrom(this.apiService.getLocations());
       this.location.set(locations[0] ?? null);
-      if (!this.location()) {
-        this.formMessage.set('The Menara BCA locker is not available right now.');
-      }
     } catch (error) {
       console.error('Failed to load home booking data:', error);
       this.loadError.set(this.apiErrorMessage(error));
@@ -91,7 +93,7 @@ export class Home implements OnInit {
       ));
 
       if (!availability.available) {
-        this.formMessage.set('The booking service reports no available locker for this type and duration. Try the other locker type or try again later.');
+        this.formMessage.set('No locker is available for your selected type and duration. Check again later.');
         return;
       }
 
@@ -147,7 +149,7 @@ export class Home implements OnInit {
       return 'This account is not allowed to make customer bookings.';
     }
     if (error.status === 404) {
-      return 'The Menara BCA locker location is not configured in the booking service.';
+      return 'This locker location is no longer available. Refresh the page and try again.';
     }
     if (error.status === 409) {
       return 'No locker is available for this type and duration. Try the other locker type or try again later.';

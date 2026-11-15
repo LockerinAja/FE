@@ -5,14 +5,14 @@
     <h1>Sign in to your account</h1>
     <p class="login-description">Use the partner account assigned to your ChillPod location.</p>
 
-    @if (noticeMessage) { <p class="login-notice" role="status">{{ noticeMessage }}</p> }
-    @if (errorMessage) { <p class="login-error" role="alert">{{ errorMessage }}</p> }
+    @if (noticeMessage(); as notice) { <p class="login-notice" role="status">{{ notice }}</p> }
+    @if (errorMessage(); as error) { <p class="login-error" role="alert">{{ error }}</p> }
 
     <form (ngSubmit)="submit()" #loginForm="ngForm">
       <label><span>Email address</span><input name="email" type="email" [(ngModel)]="email" autocomplete="username" required /></label>
       <label><span>Password</span><input name="password" type="password" [(ngModel)]="password" autocomplete="current-password" required /></label>
-      <button type="submit" [disabled]="loginForm.invalid || isSubmitting">
-        {{ isSubmitting ? 'Signing in…' : 'Sign in' }}
+      <button type="submit" [disabled]="loginForm.invalid || isSubmitting()">
+        {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}
       </button>
     </form>
     <a class="login-back" routerLink="/">Back to welcome</a>

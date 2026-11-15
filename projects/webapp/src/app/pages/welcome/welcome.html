@@ -38,11 +38,6 @@
 
         @if (error && !confirmationPending) {
           <p class="welcome-form__message welcome-form__message--error" role="alert">{{ error }}</p>
-          @if (hasPendingGuestBookingSync) {
-            <button class="welcome-card__text-button" type="button" [disabled]="isSubmitting" (click)="retryBookingSync()">
-              @if (isSubmitting) { Syncing… } @else { Retry booking sync }
-            </button>
-          }
         }
         @if (message && !confirmationPending) {
           <p class="welcome-form__message" role="status">{{ message }}</p>
@@ -61,13 +56,21 @@
       <button class="welcome-card__text-button" type="button" [disabled]="isSubmitting || isResendingConfirmation" (click)="switchAuthMode()">
         {{ isSigningUp ? 'Already have an account? Sign in' : 'New to ChillPod? Create an account' }}
       </button>
+      @if (!isSigningUp && !isSubmitting) {
+        <a class="welcome-card__text-button" routerLink="/home">
+          @if (currentUser(); as user) {
+            {{ user.is_anonymous ? 'Continue as guest' : 'Continue to bookings' }}
+          } @else {
+            Continue as guest
+          }
+        </a>
+      }
       <a class="welcome-card__back" routerLink="/">Back to welcome</a>
     } @else {
       <h1 id="welcome-title">Your Food, Kept <span>Perfect.</span></h1>
       <p class="welcome-card__intro">A secure place for your food, drinks, and everyday essentials.</p>
       <div class="welcome-card__actions">
-        <a class="welcome-button welcome-button--primary" routerLink="/home">Book a locker</a>
-        <a class="welcome-button welcome-button--light" routerLink="/login">Sign in</a>
+        <a class="welcome-button welcome-button--primary" routerLink="/login">Book a locker</a>
       </div>
     }
   </section>

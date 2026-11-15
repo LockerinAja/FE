@@ -1,4 +1,5 @@
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -26,15 +27,12 @@ export class Welcome {
   isResendingConfirmation = false;
 
   private readonly authService = inject(AuthService);
+  readonly currentUser = toSignal(this.authService.currentUser$, { initialValue: null });
   private readonly apiService = inject(ApiService);
   private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private pendingGuestAccessToken: string | null = null;
-
-  get hasPendingGuestBookingSync(): boolean {
-    return this.pendingGuestAccessToken !== null;
-  }
 
   constructor() {
     this.isLoginPage = this.route.snapshot.data['login'] === true;
@@ -68,10 +66,9 @@ export class Welcome {
         await this.authService.signIn(this.email.trim(), this.password);
       }
 
-      this.requestStatus = 'Checking for a guest booking to sync…';
-      if (!(await this.mergeGuestBookings())) return;
+      const guestBookingSyncFailed = !(await this.mergeGuestBookings());
       this.confirmationPending = false;
-      await this.router.navigate(['/home']);
+      await this.router.navigate(['/home'], { state: { guestBookingSyncFailed } });
     } catch (error) {
       console.error('Customer authentication failed:', error);
       this.error = error instanceof Error ? error.message : 'Unable to sign in. Please try again.';
@@ -133,35 +130,20 @@ export class Welcome {
     this.requestStatus = '';
   }
 
-  async retryBookingSync(): Promise<void> {
-    if (this.isSubmitting) return;
-
-    this.isSubmitting = true;
-    this.error = '';
-    this.requestStatus = 'Syncing your guest booking…';
-    try {
-      if (await this.mergeGuestBookings()) {
-        await this.router.navigate(['/home']);
-      }
-    } finally {
-      this.isSubmitting = false;
-      this.requestStatus = '';
-      this.changeDetector.markForCheck();
-    }
-  }
-
   private async mergeGuestBookings(): Promise<boolean> {
     const guestAccessToken = this.pendingGuestAccessToken;
     if (!guestAccessToken) return true;
 
+    this.requestStatus = 'Syncing your guest bookings…';
+    this.changeDetector.markForCheck();
     try {
       await firstValueFrom(this.apiService.mergeGuestBookings(guestAccessToken));
-      this.pendingGuestAccessToken = null;
       return true;
     } catch (error) {
       console.error('Failed to move guest bookings into the signed-in account:', error);
-      this.error = 'You are signed in, but your previous guest booking could not be synced. Try booking sync again before continuing.';
       return false;
+    } finally {
+      this.pendingGuestAccessToken = null;
     }
   }
 

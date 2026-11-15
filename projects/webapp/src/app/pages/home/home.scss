@@ -44,6 +44,7 @@
   padding: 14px;
   border-radius: 14px;
   color: #fff;
+  background: linear-gradient(135deg, #172f4b, #2864b4);
   isolation: isolate;
   box-shadow: 0 4px 16px rgb(24 44 76 / 10%);
 }
@@ -69,6 +70,8 @@
 .home-page__location-info {
   display: grid;
   gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .home-page__location-name {
@@ -83,6 +86,7 @@
 .home-page__location-name svg {
   width: 14px;
   height: 14px;
+  flex: 0 0 auto;
   fill: none;
   stroke: currentColor;
   stroke-linecap: round;

@@ -5,6 +5,18 @@ import { environment } from '../../../environments/environment';
 
 const AUTH_TIMEOUT_MS = 20_000;
 
+const fetchWithPasswordSignInTimeout: typeof fetch = (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : String(input));
+  if (!url.pathname.endsWith('/auth/v1/token') || url.searchParams.get('grant_type') !== 'password') {
+    return fetch(input, init);
+  }
+
+  const timeout = AbortSignal.timeout(AUTH_TIMEOUT_MS);
+  const requestSignal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
+  const signal = requestSignal ? AbortSignal.any([requestSignal, timeout]) : timeout;
+  return fetch(input, { ...init, signal });
+};
+
 @Injectable({ providedIn: 'root' })
 export class PartnerAuthService {
   private readonly client: SupabaseClient;
@@ -12,7 +24,9 @@ export class PartnerAuthService {
   readonly user$ = this.userSubject.asObservable();
 
   constructor() {
-    this.client = createClient(environment.supabase.url, environment.supabase.anonKey);
+    this.client = createClient(environment.supabase.url, environment.supabase.anonKey, {
+      global: { fetch: fetchWithPasswordSignInTimeout },
+    });
     this.client.auth.onAuthStateChange((_event, session) => this.userSubject.next(session?.user ?? null));
   }
 

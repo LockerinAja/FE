@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom, from, map, Observable, of, Subscription, switchMap, timeout, timer } from 'rxjs';
+import { getLocationPhoto } from '../../core/location-photo';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { Button } from '../../components/button/button';
 import { CourierPinCard } from '../../components/courier-pin-card/courier-pin-card';
@@ -299,9 +300,7 @@ export class Booking implements OnInit, OnDestroy {
       status: this.formatBookingStatus(booking.status),
       locationName: booking.locationName,
       locationAddress: '',
-      coverImageUrl: booking.locationName.toLowerCase().includes('menara bca')
-        ? '/menara-bca.jpeg'
-        : null,
+      coverImageUrl: getLocationPhoto(booking.locationName),
       details: [
         { label: 'Locker Number', value: booking.boxLabel, tone: 'blue' },
         { label: 'Duration', value: this.formatDuration(booking.durationMin) },
