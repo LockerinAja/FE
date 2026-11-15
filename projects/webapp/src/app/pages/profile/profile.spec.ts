@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 
 import { Profile } from './profile';
 import { AuthService } from '../../core/services/auth.service';
+import { of } from 'rxjs';
 
 describe('Profile', () => {
   let component: Profile;
@@ -13,7 +14,7 @@ describe('Profile', () => {
       imports: [Profile],
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { signOut: () => Promise.resolve() } },
+        { provide: AuthService, useValue: { currentUser$: of(null), signOut: () => Promise.resolve() } },
       ],
     }).compileComponents();
 
