@@ -2,5 +2,11 @@
   <app-header
     [userEmail]="profileStore.profile().email"
   />
+  @if (notice(); as message) {
+    <aside class="live-notice">
+      <span role="status">{{ message }}</span>
+      <button type="button" aria-label="Dismiss notification" (click)="notice.set('')">×</button>
+    </aside>
+  }
 }
 <router-outlet />

@@ -100,6 +100,45 @@
   width: 100%;
 }
 
+.booking-page__live,
+.booking-page__cancel {
+  padding: 12px;
+  border: 1px solid #e9edf4;
+  border-radius: 12px;
+  background: #fff;
+  color: #17263d;
+}
+
+.booking-page__live dl {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.booking-page__live dt {
+  color: #526178;
+  font-size: 11px;
+}
+
+.booking-page__live dd {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.booking-page__cancel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.booking-page__cancel p {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 13px;
+}
+
 .booking-page__open-locker svg {
   width: 17px;
   height: 17px;

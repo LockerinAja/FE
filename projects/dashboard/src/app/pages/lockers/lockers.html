@@ -37,12 +37,23 @@
             <div><dt>Lock</dt><dd>{{ locker.reading ? (locker.reading.locked ? 'Locked' : 'Unlocked') : 'No reading' }}</dd></div>
             <div><dt>Object present</dt><dd>{{ locker.reading ? (locker.reading.objectPresent ? 'Yes' : 'No') : 'No reading' }}</dd></div>
             <div><dt>Cooler</dt><dd>{{ locker.reading ? (locker.reading.coolerOn ? 'On' : 'Off') : (locker.hasCooler ? 'No reading' : 'Not fitted') }}</dd></div>
-            <div><dt>Current booking</dt><dd>{{ locker.currentBookingId ?? '—' }}</dd></div>
+            @if (bookingLoading) {
+              <div><dt>Current booking</dt><dd role="status">Loading…</dd></div>
+            } @else if (bookingError) {
+              <div><dt>Current booking</dt><dd>Could not load. <button type="button" class="row-link" (click)="loadBoxBooking()">Retry</button></dd></div>
+            } @else if (currentBooking; as booking) {
+              <div><dt>Current booking</dt><dd>{{ statusLabel(booking.status) }} · {{ statusLabel(booking.mode) }}</dd></div>
+              <div><dt>Booking ID</dt><dd>{{ booking.id }}</dd></div>
+              <div><dt>Booking starts</dt><dd>{{ formatDate(booking.startTime) }}</dd></div>
+              <div><dt>Booking ends</dt><dd>{{ formatDate(booking.endTime) }}</dd></div>
+            } @else {
+              <div><dt>Current booking</dt><dd>No active booking</dd></div>
+            }
             <div><dt>Last reading</dt><dd>{{ formatDate(locker.reading?.ts) }}</dd></div>
           </dl>
           <div class="locker-detail__actions">
             <button class="outline-button outline-button--danger" type="button" (click)="requestAction('unlock')" [disabled]="commandPending || locker.status === 'OFFLINE'">Force unlock</button>
-            <button class="outline-button" type="button" (click)="requestAction('reset')" [disabled]="commandPending || locker.status === 'OFFLINE'">Reset</button>
+            <button class="outline-button" type="button" (click)="requestAction('reset')" [disabled]="commandPending">Reset</button>
             @if (locker.status === 'DEACTIVATED') {<button class="outline-button" type="button" (click)="requestAction('activate')" [disabled]="commandPending">Activate</button>} @else {<button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate')" [disabled]="commandPending">Deactivate</button>}
             <button class="outline-button" type="button" (click)="requestAction('maintenance')" [disabled]="commandPending">{{ locker.status === 'MAINTENANCE' ? 'Clear maintenance' : 'Set maintenance' }}</button>
             @if (locker.hasCooler && locker.reading?.coolerOn) {<button class="outline-button" type="button" (click)="requestAction('cooler-off')" [disabled]="commandPending">Cooler off</button>}

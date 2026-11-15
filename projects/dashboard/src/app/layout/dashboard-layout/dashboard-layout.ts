@@ -1,7 +1,7 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { retry, Subscription, timer } from 'rxjs';
-import { Avatar, BrandLogo } from 'shared';
+import { Subscription } from 'rxjs';
+import { Avatar, BrandLogo, NotificationEvent, StreamStatus } from 'shared';
 import { PartnerApiService } from '../../core/services/partner-api.service';
 import { PartnerAuthService } from '../../core/services/partner-auth.service';
 
@@ -16,7 +16,8 @@ export class DashboardLayout implements OnInit, OnDestroy {
   accountOpen = false;
   userEmail = 'Partner account';
   locationName = 'Partner locations';
-  streamStatus: 'connecting' | 'connected' | 'disconnected' = 'connecting';
+  readonly streamStatus = signal<StreamStatus>('connecting');
+  readonly notice = signal('');
   private readonly subscriptions = new Subscription();
 
   constructor(
@@ -27,10 +28,16 @@ export class DashboardLayout implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.subscriptions.add(this.auth.user$.subscribe((user) => { this.userEmail = user?.email ?? 'Partner account'; }));
-    this.subscriptions.add(this.api.partnerStreamStatus$.subscribe((status) => { this.streamStatus = status; }));
-    this.subscriptions.add(this.api.partnerStream().pipe(
-      retry({ delay: (_error, retryCount) => timer(Math.min(30_000, retryCount * 5_000)) }),
-    ).subscribe({ error: () => undefined }));
+    this.subscriptions.add(this.api.partnerStreamStatus$.subscribe((status) => this.streamStatus.set(status)));
+    this.subscriptions.add(this.api.partnerStream().subscribe({
+      next: (event) => {
+        if (event.type !== 'notification') return;
+        const { type } = event.data as NotificationEvent;
+        if (type === 'BOX_OFFLINE') this.notice.set('A locker went offline.');
+        if (type === 'BOOKING_OVERDUE') this.notice.set('A booking is overdue.');
+      },
+      error: () => undefined,
+    }));
     this.api.overview().subscribe({ next: (data) => { this.locationName = data.locations[0]?.name ?? 'Partner locations'; }, error: () => undefined });
   }
 

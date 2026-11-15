@@ -1,6 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, Subject, tap, timeout } from 'rxjs';
+import { ApiStreamEvent, BookingDto, CommandOutcome, openApiStream, StreamStatus } from 'shared';
 import { environment } from '../../../environments/environment';
 import { PartnerAuthService } from './partner-auth.service';
 
@@ -57,7 +58,7 @@ export interface WeeklyComparison { thisWeek: WeekStats; lastWeek: WeekStats; }
 export interface DayCount { date: string; bookings: number; }
 export interface AcceptedCommand { commandId: string; }
 export interface AcceptedCommands { commandIds: string[]; }
-export interface PartnerStreamEvent { type: string; data: unknown; }
+export type PartnerStreamEvent = ApiStreamEvent;
 
 const API_TIMEOUT_MS = 20_000;
 
@@ -65,7 +66,7 @@ const API_TIMEOUT_MS = 20_000;
 export class PartnerApiService {
   private readonly baseUrl = environment.apiUrl;
   private readonly partnerEventSubject = new Subject<PartnerStreamEvent>();
-  private readonly streamStatusSubject = new BehaviorSubject<'connecting' | 'connected' | 'disconnected'>('disconnected');
+  private readonly streamStatusSubject = new BehaviorSubject<StreamStatus>('disconnected');
   readonly partnerEvents$ = this.partnerEventSubject.asObservable();
   readonly partnerStreamStatus$ = this.streamStatusSubject.asObservable();
 
@@ -73,6 +74,13 @@ export class PartnerApiService {
 
   me(): Observable<PartnerMe> { return this.get<PartnerMe>('/me'); }
   overview(): Observable<PartnerOverview> { return this.get<PartnerOverview>('/partner/overview'); }
+  boxBooking(boxId: string): Observable<BookingDto | null> {
+    return this.get<BookingDto | null>(`/partner/boxes/${boxId}/booking`);
+  }
+
+  getCommand(commandId: string): Observable<CommandOutcome> {
+    return this.get<CommandOutcome>(`/commands/${commandId}`);
+  }
 
   bookings(page = 0, size = 20, status?: BookingStatus): Observable<BookingPage> {
     let params = new HttpParams().set('page', page).set('size', size);
@@ -102,31 +110,11 @@ export class PartnerApiService {
   }
 
   partnerStream(): Observable<PartnerStreamEvent> {
-    return new Observable<PartnerStreamEvent>((subscriber) => {
-      const controller = new AbortController();
-      let cancelled = false;
-      this.streamStatusSubject.next('connecting');
-      const handshakeTimeout = setTimeout(() => controller.abort(new DOMException('Partner event stream timed out.', 'TimeoutError')), API_TIMEOUT_MS);
-
-      void this.readPartnerStream(controller, (event) => subscriber.next(event), () => {
-        clearTimeout(handshakeTimeout);
-        this.streamStatusSubject.next('connected');
-      })
-        .then(() => { if (!cancelled) subscriber.complete(); })
-        .catch((error: unknown) => {
-          if (!cancelled) {
-            this.streamStatusSubject.next('disconnected');
-            subscriber.error(error);
-          }
-        });
-
-      return () => {
-        cancelled = true;
-        clearTimeout(handshakeTimeout);
-        controller.abort();
-        this.streamStatusSubject.next('disconnected');
-      };
-    }).pipe(tap((event) => this.partnerEventSubject.next(event)));
+    return openApiStream(
+      `${this.baseUrl}/partner/stream`,
+      () => this.auth.getAccessToken(),
+      (status) => this.streamStatusSubject.next(status),
+    ).pipe(tap((event) => this.partnerEventSubject.next(event)));
   }
 
   private get<T>(path: string, params?: HttpParams): Observable<T> {
@@ -137,56 +125,4 @@ export class PartnerApiService {
     return this.http.post<T>(`${this.baseUrl}${path}`, body ?? {}).pipe(timeout(API_TIMEOUT_MS));
   }
 
-  private async readPartnerStream(
-    controller: AbortController,
-    onEvent: (event: PartnerStreamEvent) => void,
-    onConnected: () => void,
-  ): Promise<void> {
-    const token = await this.auth.getAccessToken();
-    if (!token) throw new Error('Partner session is missing.');
-
-    const response = await fetch(`${this.baseUrl}/partner/stream`, {
-      headers: { Authorization: `Bearer ${token}`, Accept: 'text/event-stream' },
-      signal: controller.signal,
-    });
-    onConnected();
-    if (!response.ok) throw Object.assign(new Error(`Partner event stream returned ${response.status}.`), { status: response.status });
-    if (!response.body) throw new Error('Partner event stream did not return a readable body.');
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    try {
-      while (!controller.signal.aborted) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        let separator: RegExpExecArray | null;
-        while ((separator = /\r?\n\r?\n/.exec(buffer))) {
-          const block = buffer.slice(0, separator.index);
-          buffer = buffer.slice(separator.index + separator[0].length);
-          const event = this.parseSseBlock(block);
-          if (event) onEvent(event);
-        }
-      }
-      if (!controller.signal.aborted) throw new Error('Partner event stream closed.');
-    } finally {
-      reader.releaseLock();
-    }
-  }
-
-  private parseSseBlock(block: string): PartnerStreamEvent | null {
-    let type = 'message';
-    const data: string[] = [];
-    for (const line of block.split(/\r?\n/)) {
-      if (!line || line.startsWith(':')) continue;
-      const separator = line.indexOf(':');
-      const field = separator < 0 ? line : line.slice(0, separator);
-      const value = separator < 0 ? '' : line.slice(separator + 1).replace(/^ /, '');
-      if (field === 'event') type = value;
-      if (field === 'data') data.push(value);
-    }
-    if (!data.length) return null;
-    return { type, data: JSON.parse(data.join('\n')) as unknown };
-  }
 }

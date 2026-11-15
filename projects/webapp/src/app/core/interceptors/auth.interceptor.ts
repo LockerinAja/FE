@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
-import { from, switchMap, catchError } from 'rxjs';
+import { defer, switchMap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
 /**
@@ -16,7 +16,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   }
 
   // Get access token and attach to Authorization header
-  return from(authService.getAccessToken()).pipe(
+  return defer(() => authService.getAccessToken()).pipe(
     switchMap(token => {
       if (token) {
         req = req.clone({
@@ -27,10 +27,5 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       }
       return next(req);
     }),
-    catchError(error => {
-      // If token fetch fails, proceed without token
-      console.error('Failed to get access token:', error);
-      return next(req);
-    })
   );
 };

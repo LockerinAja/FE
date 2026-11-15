@@ -62,8 +62,8 @@
         <strong>{{ locationName }}</strong>
       </div>
       <div class="topbar__actions">
-        <span class="topbar__live" [class.topbar__live--connected]="streamStatus === 'connected'" [class.topbar__live--disconnected]="streamStatus === 'disconnected'">
-          <i></i>{{ streamStatus === 'connected' ? 'Live updates connected' : streamStatus === 'connecting' ? 'Connecting live updates…' : 'Live updates offline' }}
+        <span class="topbar__live" [class.topbar__live--connected]="streamStatus() === 'connected'" [class.topbar__live--disconnected]="streamStatus() === 'disconnected'">
+          <i></i>{{ streamStatus() === 'connected' ? 'Live updates connected' : streamStatus() === 'connecting' ? 'Connecting live updates…' : 'Live updates offline' }}
         </span>
         <button
           class="topbar__account"
@@ -90,6 +90,12 @@
       </div>
     </header>
     <section class="dashboard-content">
+      @if (notice(); as message) {
+        <aside class="live-notice">
+          <span role="status">{{ message }}</span>
+          <button type="button" aria-label="Dismiss notification" (click)="notice.set('')">×</button>
+        </aside>
+      }
       <router-outlet />
     </section>
   </main>

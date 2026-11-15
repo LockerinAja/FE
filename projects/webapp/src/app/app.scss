@@ -1,0 +1,22 @@
+.live-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: min(100% - 30px, 460px);
+  margin: 12px auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #eff4ff;
+  color: #17263d;
+  font-size: 13px;
+}
+
+.live-notice button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}

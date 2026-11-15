@@ -1,9 +1,9 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Observable } from 'rxjs';
-import { PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent } from '../../core/services/partner-api.service';
-import { Subscription } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, switchMap } from 'rxjs';
+import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, CommandOutcome, waitForCommand } from 'shared';
+import { AcceptedCommand, AcceptedCommands, PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent } from '../../core/services/partner-api.service';
 import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
 
 type LockerAction = 'unlock' | 'reset' | 'deactivate' | 'activate' | 'maintenance' | 'cooler-off' | 'deactivate-all';
@@ -27,20 +27,34 @@ export class Lockers implements OnInit, OnDestroy {
   errorMessage = '';
   actionMessage = '';
   pendingAction: LockerAction | null = null;
+  currentBooking: BookingDto | null = null;
+  bookingLoading = false;
+  bookingError = false;
   private readonly liveSubscription = new Subscription();
+  private overviewRequest?: Subscription;
+  private bookingRequest?: Subscription;
 
-  constructor(private readonly api: PartnerApiService) {}
+  constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
   ngOnInit(): void {
     this.load();
     this.liveSubscription.add(this.api.partnerEvents$.subscribe((event) => {
       if (event.type === 'reading' || event.type === 'box_status') {
         this.overview = applyPartnerEventToOverview(this.overview, event);
         this.selectedLocker = this.lockers.find((locker) => locker.id === this.selectedLocker?.id) ?? this.selectedLocker;
+        this.changeDetector.markForCheck();
+      }
+      if (event.type === 'box_status' || event.type === 'booking_status') {
+        const { boxId } = event.data as BoxStatusEvent | BookingStatusEvent;
+        if (boxId === this.selectedLocker?.id) this.loadBoxBooking();
       }
     }));
   }
 
-  ngOnDestroy(): void { this.liveSubscription.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.overviewRequest?.unsubscribe();
+    this.bookingRequest?.unsubscribe();
+    this.liveSubscription.unsubscribe();
+  }
 
   get selectedLocation(): PartnerLocation | null {
     return this.overview.locations.find((location) => location.id === this.selectedLocationId) ?? null;
@@ -58,28 +72,62 @@ export class Lockers implements OnInit, OnDestroy {
   }
 
   load(): void {
+    this.overviewRequest?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
-    this.api.overview().subscribe({
+    this.overviewRequest = this.api.overview().subscribe({
       next: (data) => {
+        const selectedId = this.selectedLocker?.id;
         this.overview = data;
         if (!data.locations.some((location) => location.id === this.selectedLocationId)) this.selectedLocationId = data.locations[0]?.id ?? '';
-        if (!this.lockers.some((locker) => locker.id === this.selectedLocker?.id)) this.selectedLocker = this.lockers[0] ?? null;
+        this.setSelectedLocker(this.lockers.find((locker) => locker.id === selectedId) ?? this.lockers[0] ?? null);
         this.loading = false;
+        this.changeDetector.markForCheck();
       },
-      error: () => { this.errorMessage = 'Locker data belum bisa dimuat dari backend. Periksa koneksi lalu coba lagi.'; this.loading = false; },
+      error: () => {
+        this.errorMessage = 'Could not load locker data. Check your connection and try again.';
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 
   chooseLocation(locationId: string): void {
     this.selectedLocationId = locationId;
-    this.selectedLocker = this.lockers[0] ?? null;
-    this.actionMessage = '';
+    this.setSelectedLocker(this.lockers[0] ?? null);
   }
 
-  selectLocker(locker: PartnerBox): void { this.selectedLocker = locker; this.actionMessage = ''; }
+  selectLocker(locker: PartnerBox): void {
+    this.setSelectedLocker(locker);
+  }
+
+  private setSelectedLocker(locker: PartnerBox | null): void {
+    if (this.selectedLocker?.id !== locker?.id) this.currentBooking = null;
+    this.selectedLocker = locker;
+    this.loadBoxBooking();
+  }
+
+  loadBoxBooking(): void {
+    this.bookingRequest?.unsubscribe();
+    this.bookingError = false;
+    this.bookingLoading = !!this.selectedLocker;
+    if (!this.selectedLocker) return;
+    this.bookingRequest = this.api.boxBooking(this.selectedLocker.id).subscribe({
+      next: (booking) => {
+        this.currentBooking = booking;
+        this.bookingLoading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.bookingError = true;
+        this.bookingLoading = false;
+        this.changeDetector.markForCheck();
+      },
+    });
+  }
 
   requestAction(action: LockerAction): void {
+    if (this.commandPending) return;
     this.pendingAction = action;
     this.actionMessage = '';
   }
@@ -98,13 +146,13 @@ export class Lockers implements OnInit, OnDestroy {
   }
 
   confirmAction(): void {
-    if (!this.pendingAction) return;
+    if (!this.pendingAction || this.commandPending) return;
     const action = this.pendingAction;
     const locker = this.selectedLocker;
     const location = this.selectedLocation;
     if ((action !== 'deactivate-all' && !locker) || (action === 'deactivate-all' && !location)) return;
 
-    let request: Observable<unknown>;
+    let request: Observable<AcceptedCommand | AcceptedCommands>;
     if (action === 'deactivate-all') request = this.api.deactivateAll(location!.id);
     else if (action === 'unlock') request = this.api.unlock(locker!.id);
     else if (action === 'reset') request = this.api.reset(locker!.id);
@@ -115,21 +163,49 @@ export class Lockers implements OnInit, OnDestroy {
 
     this.commandPending = true;
     this.pendingAction = null;
-    request.subscribe({
-      next: () => {
-        this.actionMessage = `${this.actionLabelFor(action)} command accepted by backend. The device status will update after it reports back.`;
-        this.commandPending = false;
+    const target = action === 'deactivate-all' ? location!.name : locker!.label;
+    const label = `${this.actionLabelFor(action)} · ${target}`;
+    this.actionMessage = `${label}: Sending command…`;
+    this.liveSubscription.add(request.pipe(
+      switchMap((accepted) => {
+        this.actionMessage = `${label}: Waiting for the result…`;
+        this.changeDetector.markForCheck();
+        const ids = 'commandIds' in accepted ? accepted.commandIds : [accepted.commandId];
+        return ids.length
+          ? forkJoin(ids.map((id) => waitForCommand(id, this.api.partnerEvents$, () => this.api.getCommand(id))))
+          : of([]);
+      }),
+    ).subscribe({
+      next: (outcomes) => {
+        this.finishCommand(`${label}: ${this.resultMessage(outcomes)}`);
         this.load();
       },
-      error: (error: { status?: number }) => {
-        this.actionMessage = error.status === 409
-          ? 'The device is offline and cannot accept this command right now.'
-          : error.status === 403
-            ? 'This account does not have permission to control this locker.'
-            : 'The command was not accepted. Check the device connection and try again.';
-        this.commandPending = false;
+      error: (error: { status?: number; error?: { code?: string } }) => {
+        const message = error.error?.code === 'device_offline'
+          ? 'The locker is offline.'
+          : error.status === 403 ? 'This account does not have permission to control this locker.'
+            : 'Could not confirm that the backend accepted the command.';
+        this.finishCommand(`${label}: ${message}`);
       },
-    });
+    }));
+  }
+
+  private resultMessage(outcomes: (CommandOutcome | null)[]): string {
+    if (!outcomes.length) return 'No lockers received a command.';
+    if (outcomes.length === 1) {
+      const [outcome] = outcomes;
+      if (!outcome) return 'The command result could not be confirmed.';
+      return outcome.state === 'SUCCESS' ? 'Command completed.' : commandFailureMessage(outcome.error);
+    }
+    const succeeded = outcomes.filter((outcome) => outcome?.state === 'SUCCESS').length;
+    const failed = outcomes.filter((outcome) => outcome?.state === 'FAILED').length;
+    return `${succeeded} completed, ${failed} failed, ${outcomes.length - succeeded - failed} unconfirmed.`;
+  }
+
+  private finishCommand(message: string): void {
+    this.actionMessage = message;
+    this.commandPending = false;
+    this.changeDetector.markForCheck();
   }
 
   statusLabel(status: string): string {

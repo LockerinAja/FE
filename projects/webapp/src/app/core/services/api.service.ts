@@ -7,6 +7,7 @@ import { environment } from '../../../environments/environment';
 import {
   BookingDto,
   BookingMode,
+  CommandOutcome,
   CreateBookingRequest,
   CreateBookingResponse,
   DeliveryPinResponse,
@@ -89,8 +90,8 @@ export class ApiService {
   /**
    * Cancel a booking
    */
-  cancelBooking(bookingId: string): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/bookings/${bookingId}/cancel`, {});
+  cancelBooking(bookingId: string): Observable<BookingDto> {
+    return this.http.post<BookingDto>(`${this.apiUrl}/bookings/${bookingId}/cancel`, {});
   }
 
   /**
@@ -121,6 +122,10 @@ export class ApiService {
       `${this.apiUrl}/bookings/${bookingId}/cooler-off`,
       {}
     );
+  }
+
+  getCommand(commandId: string): Observable<CommandOutcome> {
+    return this.http.get<CommandOutcome>(`${this.apiUrl}/commands/${commandId}`);
   }
 
   // ==================== User Endpoints ====================

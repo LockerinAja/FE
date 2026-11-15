@@ -1,7 +1,9 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { NotificationEvent } from 'shared';
 import { Header } from './components/header/header';
+import { CustomerLiveService } from './core/services/customer-live.service';
 import { ProfileStore } from './services/profile-store';
 
 @Component({
@@ -13,13 +15,28 @@ import { ProfileStore } from './services/profile-store';
 export class App {
   readonly profileStore = inject(ProfileStore);
   readonly showHeader = signal(false);
+  readonly notice = signal('');
 
   private readonly router = inject(Router);
+  private readonly live = inject(CustomerLiveService);
 
   constructor() {
     this.updateHeader(this.router.url);
     this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => this.updateHeader(event.urlAfterRedirects));
+    effect((onCleanup) => {
+      if (!this.showHeader()) return;
+      const stream = this.live.connect().subscribe((event) => {
+        if (event.type !== 'notification') return;
+        const { type } = event.data as NotificationEvent;
+        if (type === 'DELIVERY_DETECTED') this.notice.set('A delivery was detected in your locker.');
+        if (type === 'BOOKING_OVERDUE') this.notice.set('Your booking is overdue. Please collect your items.');
+      });
+      onCleanup(() => {
+        stream.unsubscribe();
+        this.notice.set('');
+      });
+    });
   }
 
   private updateHeader(url: string): void {

@@ -1,11 +1,11 @@
 export type CommandType =
-  | 'unlock'
-  | 'deactivate'
-  | 'activate'
-  | 'maintenance_on'
-  | 'maintenance_off'
-  | 'cooler_off'
-  | 'reset';
+  | 'UNLOCK'
+  | 'DEACTIVATE'
+  | 'ACTIVATE'
+  | 'MAINTENANCE_ON'
+  | 'MAINTENANCE_OFF'
+  | 'COOLER_OFF'
+  | 'RESET';
 
 export type CommandState = 'PENDING' | 'SUCCESS' | 'FAILED';
 
@@ -31,8 +31,8 @@ export type NotificationType = 'DELIVERY_DETECTED' | 'BOOKING_OVERDUE' | 'BOX_OF
 export interface NotificationEvent {
   type: NotificationType;
   locationId: string;
-  boxId: string;
-  bookingId?: string | null;
+  boxId: string | null;
+  bookingId: string | null;
   ts: string;
 }
 

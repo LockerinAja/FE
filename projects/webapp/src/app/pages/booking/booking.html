@@ -2,7 +2,7 @@
   <div class="booking-page__heading">
     <div class="booking-page__title-group">
       <h1>Current Booking</h1>
-      <p>Track your locker status in real time.</p>
+      <p>See your reservation and locker details.</p>
     </div>
 
     <button class="booking-page__help" type="button" (click)="helpOpen = true">
@@ -29,7 +29,29 @@
     </section>
   }
 
-  @if (bookingData) {
+  @if (bookingData && isCurrentBooking) {
+    @if (userStreamStatus === 'disconnected') {
+      <p class="booking-page__message" role="status">Booking updates are temporarily offline.</p>
+    }
+    @if (canUnlock) {
+      <section class="booking-page__live" aria-labelledby="box-status-heading">
+        <div class="booking-page__section-heading">
+          <h2 id="box-status-heading">Locker readings</h2>
+          <p role="status">
+            @switch (boxStreamStatus) {
+              @case ('connecting') { Connecting to locker… }
+              @case ('disconnected') { Live connection lost. Displayed readings may be out of date. }
+              @default { {{ boxStatus ? 'Locker ' + formatBookingStatus(boxStatus).toLowerCase() : 'Connected' }} }
+            }
+          </p>
+        </div>
+        <dl>
+          <div><dt>Temperature</dt><dd>{{ boxReading?.temperatureC != null ? boxReading?.temperatureC + ' °C' : '—' }}</dd></div>
+          <div><dt>Humidity</dt><dd>{{ boxReading?.humidityPct != null ? boxReading?.humidityPct + '%' : '—' }}</dd></div>
+        </dl>
+      </section>
+    }
+
     <section class="booking-page__pin-section" aria-labelledby="booking-pin-heading">
     <div class="booking-page__section-heading">
       <h2 id="booking-pin-heading">Your PIN Codes</h2>
@@ -59,7 +81,7 @@
     } @else {
       <app-button
         size="small"
-        [disabled]="isGeneratingDeliveryPin"
+        [disabled]="isGeneratingDeliveryPin || actionPending"
         (click)="generateDeliveryPin()"
       >
         @if (isGeneratingDeliveryPin) { Generating… }
@@ -69,13 +91,32 @@
     </section>
   }
 
-  @if (bookingData) {
-    <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" (click)="openLocker()">
+  @if (canUnlock) {
+    <app-button class="booking-page__open-locker" size="large" [fullWidth]="true" [disabled]="actionPending" (click)="openLocker()">
       <span>Open Locker</span>
       <svg viewBox="0 0 20 20" aria-hidden="true">
         <path d="M3.5 10h12m-5-5 5 5-5 5" />
       </svg>
     </app-button>
+  }
+
+  @if (canTurnOffCooler) {
+    <app-button variant="secondary" [fullWidth]="true" [disabled]="actionPending" (click)="turnOffCooler()">
+      Turn cooler off
+    </app-button>
+  }
+  @if (canCancel) {
+    @if (confirmCancellation) {
+      <div class="booking-page__cancel">
+        <p>Cancel this reservation and release the locker?</p>
+        <app-button variant="secondary" (click)="confirmCancellation = false">Keep booking</app-button>
+        <app-button variant="danger" [disabled]="actionPending || isGeneratingDeliveryPin" (click)="cancelBooking()">Confirm cancellation</app-button>
+      </div>
+    } @else {
+      <app-button variant="secondary" [fullWidth]="true" [disabled]="actionPending || isGeneratingDeliveryPin" (click)="confirmCancellation = true">
+        Cancel booking
+      </app-button>
+    }
   }
 
   @if (actionMessage) {
