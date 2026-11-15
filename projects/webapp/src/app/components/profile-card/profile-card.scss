@@ -17,33 +17,11 @@
   text-align: center;
 }
 
-.profile-card__edit {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-}
-
-.profile-card__edit svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.7px;
-}
-
-.profile-card__name {
+.profile-card__email {
   margin: 9px 0 2px;
   color: #1d2b43;
   font-size: 15px;
   font-weight: 650;
   line-height: 1.35;
-}
-
-.profile-card__contact {
-  margin: 1px 0 0;
-  color: #78849a;
-  font-size: 11px;
-  line-height: 1.4;
+  overflow-wrap: anywhere;
 }

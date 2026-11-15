@@ -9,8 +9,15 @@ import { Avatar, BrandLogo } from 'shared';
   styleUrl: './header.scss',
 })
 export class Header {
-  @Input() userName = 'John Doe';
-  @Input() avatarUrl: string | null = null;
+  @Input() userEmail: string | null = null;
+
+  get avatarName(): string {
+    return this.userEmail || 'Guest';
+  }
+
+  get profileLabel(): string {
+    return this.userEmail || 'Guest account';
+  }
 
   menuOpen = false;
 

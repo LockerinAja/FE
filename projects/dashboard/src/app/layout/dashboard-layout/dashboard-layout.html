@@ -28,7 +28,7 @@
       </a>
       <a routerLink="/dashboard/locations" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8.2c0 4.3-6.5 9-6.5 9s-6.5-4.7-6.5-9a6.5 6.5 0 1 1 13 0Z" /><circle cx="10" cy="8.2" r="2.1" /></svg>
-        <span>Location &amp; Settings</span>
+        <span>Locations</span>
       </a>
       <a routerLink="/dashboard/support" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
         <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.1" /><path d="M7.9 7.7a2.1 2.1 0 1 1 3.7 1.3c-.8.9-1.6 1.1-1.6 2.4m0 2.3v.1" /></svg>
@@ -45,8 +45,8 @@
     </div>
 
     <button class="sidebar__profile" type="button" (click)="accountOpen = !accountOpen">
-      <app-avatar name="PT Maju Bersama" size="small" />
-      <span><strong>PT Maju Bersama</strong><small>Partner account</small></span>
+      <app-avatar [name]="userEmail" size="small" />
+      <span><strong>{{ userEmail }}</strong><small>Partner account</small></span>
       <span class="sidebar__dots" aria-hidden="true">•••</span>
     </button>
   </aside>
@@ -59,41 +59,28 @@
       <div class="topbar__brand"><app-brand-logo [compact]="true" /></div>
       <div class="topbar__context">
         <span>Partner Dashboard</span>
-        <strong>Central Park Mall</strong>
+        <strong>{{ locationName }}</strong>
       </div>
       <div class="topbar__actions">
-        <button
-          class="topbar__icon-button"
-          type="button"
-          aria-label="Notifications"
-          [attr.aria-expanded]="notificationOpen"
-          (click)="notificationOpen = !notificationOpen; accountOpen = false"
-        >
-          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15.5 7.8a5.5 5.5 0 0 0-11 0c0 6-2 6-2 7.3h15c0-1.3-2-1.3-2-7.3ZM8 17h4" /></svg>
-          <i aria-hidden="true"></i>
-        </button>
+        <span class="topbar__live" [class.topbar__live--connected]="streamStatus === 'connected'" [class.topbar__live--disconnected]="streamStatus === 'disconnected'">
+          <i></i>{{ streamStatus === 'connected' ? 'Live updates connected' : streamStatus === 'connecting' ? 'Connecting live updates…' : 'Live updates offline' }}
+        </span>
         <button
           class="topbar__account"
           type="button"
           [attr.aria-expanded]="accountOpen"
-          (click)="accountOpen = !accountOpen; notificationOpen = false"
+          (click)="accountOpen = !accountOpen"
         >
-          <app-avatar name="PT Maju Bersama" size="small" />
-          <span>PT. Maju Bersama</span>
+          <app-avatar [name]="userEmail" size="small" />
+          <span>{{ userEmail }}</span>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
         </button>
-        @if (notificationOpen) {
-          <div class="topbar__popover topbar__popover--notification">
-            <strong>Notifications</strong>
-            <p>You’re all caught up.</p>
-          </div>
-        }
         @if (accountOpen) {
           <div class="topbar__popover topbar__popover--account">
-            <strong>PT. Maju Bersama</strong>
-            <span>Partner account · Preview</span>
-            <a routerLink="/dashboard/locations" (click)="closeOverlays()">Location settings</a>
-            <a routerLink="/" (click)="closeOverlays()">Exit dashboard</a>
+            <strong>{{ userEmail }}</strong>
+            <span>Partner account</span>
+            <a routerLink="/dashboard/locations" (click)="closeOverlays()">Locations</a>
+            <button type="button" (click)="signOut()">Sign out</button>
           </div>
         }
         <span class="topbar__date">

@@ -234,6 +234,13 @@
   gap: 12px;
 }
 
+.topbar__live { display: inline-flex; align-items: center; gap: 6px; color: #8a99ad; font-size: 9px; white-space: nowrap; }
+.topbar__live i { width: 7px; height: 7px; border-radius: 50%; background: #e3a13b; }
+.topbar__live--connected { color: #29946a; }
+.topbar__live--connected i { background: #36b77f; box-shadow: 0 0 0 3px rgb(54 183 127 / 12%); }
+.topbar__live--disconnected { color: #b14646; }
+.topbar__live--disconnected i { background: #d65b5b; }
+
 .topbar__icon-button,
 .topbar__account,
 .topbar__date {
@@ -426,6 +433,7 @@
 
   .topbar__account > span:nth-child(2),
   .topbar__account svg,
+  .topbar__live,
   .topbar__date {
     display: none;
   }

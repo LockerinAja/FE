@@ -1,9 +1,12 @@
 import { Routes } from '@angular/router';
+import { partnerGuard } from './core/guards/partner.guard';
 
 export const routes: Routes = [
   { path: '', loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome) },
+  { path: 'login', loadComponent: () => import('./pages/login/login').then((m) => m.PartnerLogin) },
   {
     path: 'dashboard',
+    canActivate: [partnerGuard],
     loadComponent: () => import('./layout/dashboard-layout/dashboard-layout').then((m) => m.DashboardLayout),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'overview' },

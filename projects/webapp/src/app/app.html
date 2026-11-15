@@ -1,7 +1,6 @@
 @if (showHeader()) {
   <app-header
-    [userName]="profileStore.profile().name"
-    [avatarUrl]="profileStore.profile().avatarUrl"
+    [userEmail]="profileStore.profile().email"
   />
 }
 <router-outlet />

@@ -1,5 +1,4 @@
 import { Component, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Button } from '../../components/button/button';
 import { ProfileCard } from '../../components/profile-card/profile-card';
@@ -9,7 +8,7 @@ import { ProfileStore } from '../../services/profile-store';
 
 @Component({
   selector: 'app-profile',
-  imports: [Button, FormsModule, ProfileCard, SupportLink],
+  imports: [Button, ProfileCard, SupportLink],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })
@@ -19,31 +18,10 @@ export class Profile {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
-  editOpen = false;
   helpOpen = false;
   signOutNoticeOpen = false;
-  draftName = '';
-  draftEmail = '';
-  draftPhone = '';
   isSigningOut = false;
   signOutError = '';
-
-  openEditProfile(): void {
-    const user = this.user();
-    this.draftName = user.name;
-    this.draftEmail = user.email;
-    this.draftPhone = user.phone;
-    this.editOpen = true;
-  }
-
-  saveProfile(): void {
-    this.profileStore.updateProfile({
-      name: this.draftName.trim(),
-      email: this.draftEmail.trim(),
-      phone: this.draftPhone.trim(),
-    });
-    this.editOpen = false;
-  }
 
   async signOut(): Promise<void> {
     if (this.isSigningOut) return;

@@ -1,11 +1,11 @@
 <main class="support-page">
   <header class="support-hero"><div><p class="page-heading__eyebrow">Partner Support</p><h1>How can we help?</h1><p>Find answers and get help managing your ChillPod locations.</p></div><span class="support-hero__icon" aria-hidden="true">?</span></header>
-  <span class="preview-pill"><i></i> Preview data</span>
+  <span class="preview-pill"><i></i> No support endpoint in contract</span>
 
   <section class="support-topics" aria-label="Support topics">
     <article><span class="topic-icon topic-icon--blue">▣</span><div><h2>Locker Operations</h2><p>Devices, access, and locker status</p></div><span>›</span></article>
     <article><span class="topic-icon topic-icon--green">◉</span><div><h2>Partner Account</h2><p>Locations, company, and team details</p></div><span>›</span></article>
-    <article><span class="topic-icon topic-icon--purple">↗</span><div><h2>Bookings &amp; Earnings</h2><p>Reservations, revenue, and payouts</p></div><span>›</span></article>
+    <article><span class="topic-icon topic-icon--purple">↗</span><div><h2>Bookings &amp; Earnings</h2><p>Reservation counts are available; revenue and payout data are not</p></div><span>›</span></article>
   </section>
 
   <section class="support-content-grid">
@@ -20,19 +20,8 @@
       </div>
     </article>
 
-    <article class="panel contact-panel"><header class="panel-heading"><div><h2>Contact Support</h2><p>Send a request to the ChillPod partner team.</p></div></header>
-      @if (!requestSent) {
-        <form class="support-form" (ngSubmit)="submitRequest()" #supportForm="ngForm">
-          <label><span>Your name</span><input name="name" autocomplete="name" required /></label>
-          <label><span>Work email</span><input name="email" type="email" autocomplete="email" required /></label>
-          <label><span>Topic</span><select name="topic" required><option value="" disabled selected>Select a topic</option><option>Locker Operations</option><option>Partner Account</option><option>Bookings &amp; Earnings</option><option>Other</option></select></label>
-          <label><span>How can we help?</span><textarea name="message" rows="4" placeholder="Describe your question..." required></textarea></label>
-          <button class="primary-button" type="submit" [disabled]="supportForm.invalid">Submit request</button>
-          <small>This preview does not send support requests.</small>
-        </form>
-      } @else {
-        <div class="support-success"><span>✓</span><h3>Request ready</h3><p>Your support request is not sent from this preview. It will connect to the partner support service later.</p><button type="button" class="secondary-button" (click)="requestSent = false">Create another request</button></div>
-      }
+    <article class="panel contact-panel"><header class="panel-heading"><div><h2>Contact Support</h2><p>There is no partner support submission endpoint in the current backend contract.</p></div></header>
+      <div class="support-contract-note"><strong>Support requests are not sent from this dashboard.</strong><p>Ask your ChillPod administrator to provide the support channel. The current backend contract covers partner locations, locker commands, booking lists, and booking statistics only.</p></div>
     </article>
   </section>
 </main>

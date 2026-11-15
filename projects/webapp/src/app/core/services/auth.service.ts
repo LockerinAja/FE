@@ -5,6 +5,19 @@ import { environment } from '../../../environments/environment';
 
 const AUTH_REQUEST_TIMEOUT_MS = 20_000;
 
+function withAuthTimeout<T>(operation: () => Promise<T>): Promise<T> {
+  let timeoutId: ReturnType<typeof setTimeout>;
+  const operationPromise = Promise.resolve().then(operation);
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timeoutId = setTimeout(() => {
+      console.warn('Authentication operation timed out after 21 seconds.');
+      reject(new DOMException('Authentication request timed out after 20 seconds.', 'TimeoutError'));
+    }, AUTH_REQUEST_TIMEOUT_MS + 1_000);
+  });
+
+  return Promise.race([operationPromise, timeoutPromise]).finally(() => clearTimeout(timeoutId));
+}
+
 const authFetchWithTimeout: typeof fetch = async (input, init) => {
   const url = input instanceof Request ? input.url : String(input);
   if (!/\/auth\/v1\/(signup|resend|token)(?:[/?#]|$)/.test(url)) {
@@ -66,7 +79,7 @@ export class AuthService {
    * Sign in anonymously (for guest users)
    */
   async signInAnonymously() {
-    const { data, error } = await this.supabase.auth.signInAnonymously();
+    const { data, error } = await withAuthTimeout(() => this.supabase.auth.signInAnonymously());
     if (error) throw error;
     this.currentUserSubject.next(data.user ?? null);
     return data;
@@ -74,7 +87,7 @@ export class AuthService {
 
   /** Ensure every customer request has a Supabase JWT for the backend. */
   async ensureSession(): Promise<void> {
-    const { data, error } = await this.supabase.auth.getSession();
+    const { data, error } = await withAuthTimeout(() => this.supabase.auth.getSession());
     if (error) throw error;
 
     if (data.session) {
@@ -89,21 +102,21 @@ export class AuthService {
    * Sign up with email and password
    */
   async signUp(email: string, password: string, emailRedirectTo: string) {
-    const { data, error } = await this.supabase.auth.signUp({
+    const { data, error } = await withAuthTimeout(() => this.supabase.auth.signUp({
       email,
       password,
       options: { emailRedirectTo },
-    });
+    }));
     if (error) throw error;
     return data;
   }
 
   async resendSignupConfirmation(email: string, emailRedirectTo: string): Promise<void> {
-    const { error } = await this.supabase.auth.resend({
+    const { error } = await withAuthTimeout(() => this.supabase.auth.resend({
       type: 'signup',
       email,
       options: { emailRedirectTo },
-    });
+    }));
     if (error) throw error;
   }
 
@@ -111,10 +124,10 @@ export class AuthService {
    * Sign in with email and password
    */
   async signIn(email: string, password: string) {
-    const { data, error } = await this.supabase.auth.signInWithPassword({ 
-      email, 
-      password 
-    });
+    const { data, error } = await withAuthTimeout(() => this.supabase.auth.signInWithPassword({
+      email,
+      password,
+    }));
     if (error) throw error;
     return data;
   }
@@ -130,7 +143,7 @@ export class AuthService {
 
   /** Keep an anonymous booking available when the guest signs into an account. */
   async getAnonymousAccessToken(): Promise<string | null> {
-    const { data, error } = await this.supabase.auth.getSession();
+    const { data, error } = await withAuthTimeout(() => this.supabase.auth.getSession());
     if (error) throw error;
 
     const session = data.session;
@@ -141,7 +154,7 @@ export class AuthService {
    * Get current access token for API requests
    */
   async getAccessToken(): Promise<string | null> {
-    const { data } = await this.supabase.auth.getSession();
+    const { data } = await withAuthTimeout(() => this.supabase.auth.getSession());
     return data.session?.access_token ?? null;
   }
 

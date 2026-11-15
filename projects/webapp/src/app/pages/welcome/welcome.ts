@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -27,6 +27,7 @@ export class Welcome {
 
   private readonly authService = inject(AuthService);
   private readonly apiService = inject(ApiService);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private pendingGuestAccessToken: string | null = null;
@@ -83,6 +84,7 @@ export class Welcome {
     } finally {
       this.isSubmitting = false;
       this.requestStatus = '';
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -111,6 +113,7 @@ export class Welcome {
     } finally {
       this.isResendingConfirmation = false;
       this.requestStatus = '';
+      this.changeDetector.markForCheck();
     }
   }
 
@@ -143,6 +146,7 @@ export class Welcome {
     } finally {
       this.isSubmitting = false;
       this.requestStatus = '';
+      this.changeDetector.markForCheck();
     }
   }
 

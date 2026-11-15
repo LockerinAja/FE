@@ -1,10 +1,6 @@
 <main class="profile-page">
   <app-profile-card
-    [name]="user().name"
     [email]="user().email"
-    [phone]="user().phone"
-    [avatarUrl]="user().avatarUrl"
-    (edit)="openEditProfile()"
   />
 
   <app-support-link (activate)="helpOpen = true" />
@@ -15,38 +11,6 @@
     </svg>
     <span>Log Out</span>
   </app-button>
-
-  @if (editOpen) {
-    <div class="profile-dialog-backdrop" (click)="editOpen = false">
-      <section
-        class="profile-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="edit-profile-title"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="profile-dialog__heading">
-          <h2 id="edit-profile-title">Edit Profile</h2>
-          <button class="profile-dialog__close" type="button" aria-label="Close" (click)="editOpen = false">×</button>
-        </div>
-        <form class="profile-form" (ngSubmit)="saveProfile()">
-          <label>
-            <span>Full Name</span>
-            <input name="name" [(ngModel)]="draftName" autocomplete="name" required />
-          </label>
-          <label>
-            <span>Email Address</span>
-            <input name="email" [(ngModel)]="draftEmail" type="email" autocomplete="email" required />
-          </label>
-          <label>
-            <span>Phone Number</span>
-            <input name="phone" [(ngModel)]="draftPhone" type="tel" autocomplete="tel" />
-          </label>
-          <app-button type="submit" size="medium" [fullWidth]="true">Save Changes</app-button>
-        </form>
-      </section>
-    </div>
-  }
 
   @if (helpOpen || signOutNoticeOpen) {
     <div class="profile-dialog-backdrop" (click)="helpOpen = false; signOutNoticeOpen = false">

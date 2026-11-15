@@ -1,68 +1,95 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { PREVIEW_ACTIVITY, PREVIEW_BOOKINGS, PREVIEW_LOCKERS } from '../../data/preview-data';
-
-interface ChartDay {
-  label: string;
-  bookings: number;
-  revenue: number;
-}
+import { forkJoin } from 'rxjs';
+import { DayCount, PartnerApiService, PartnerBox, PartnerOverview, WeeklyComparison } from '../../core/services/partner-api.service';
+import { Subscription } from 'rxjs';
+import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
 
 @Component({
   selector: 'app-overview',
-  imports: [RouterLink],
+  imports: [DatePipe, DecimalPipe, RouterLink],
   templateUrl: './overview.html',
   styleUrl: './overview.scss',
 })
-export class Overview {
-  readonly lockers = PREVIEW_LOCKERS;
-  readonly bookings = PREVIEW_BOOKINGS.slice(0, 5);
-  readonly activity = PREVIEW_ACTIVITY;
-  readonly chartDays: ChartDay[] = this.createChartDays();
+export class Overview implements OnInit, OnDestroy {
+  loading = true;
+  errorMessage = '';
+  overview: PartnerOverview = { locations: [] };
+  weekly: WeeklyComparison | null = null;
+  days: DayCount[] = [];
+  private readonly liveSubscription = new Subscription();
 
-  readonly stats = [
-    { label: 'Total Lockers', value: '12', change: '+2', note: '10 active · 2 maintenance', icon: 'box', tone: 'blue' },
-    { label: "Today's Bookings", value: '28', change: '+12%', note: 'vs. yesterday (25)', icon: 'calendar', tone: 'green' },
-    { label: "Today's Revenue", value: 'Rp 280.000', change: '+18%', note: 'vs. yesterday (Rp 235.000)', icon: 'wallet', tone: 'purple' },
-    { label: 'Occupancy Rate', value: '78%', change: '+10%', note: '28 of 36 slots in use', icon: 'users', tone: 'orange' },
-  ];
-
-  readonly lockerStatuses = [
-    { label: 'In use', count: 4, tone: 'blue' },
-    { label: 'Available', count: 5, tone: 'green' },
-    { label: 'Booked', count: 1, tone: 'purple' },
-    { label: 'Maintenance', count: 1, tone: 'orange' },
-    { label: 'Offline', count: 1, tone: 'gray' },
-  ];
-
-  readonly currency = new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    maximumFractionDigits: 0,
-  });
-
-  formatMoney(value: number): string {
-    return this.currency.format(value);
+  constructor(private readonly api: PartnerApiService) {}
+  ngOnInit(): void {
+    this.load();
+    this.liveSubscription.add(this.api.partnerEvents$.subscribe((event) => {
+      if (event.type === 'reading' || event.type === 'box_status') this.overview = applyPartnerEventToOverview(this.overview, event);
+      if (event.type === 'booking_status') this.load();
+    }));
   }
 
-  private createChartDays(): ChartDay[] {
-    const values = [
-      { bookings: 18, revenue: 190 },
-      { bookings: 22, revenue: 210 },
-      { bookings: 21, revenue: 235 },
-      { bookings: 29, revenue: 275 },
-      { bookings: 26, revenue: 285 },
-      { bookings: 30, revenue: 315 },
-      { bookings: 36, revenue: 365 },
-    ];
+  ngOnDestroy(): void { this.liveSubscription.unsubscribe(); }
 
-    return values.map((value, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (values.length - index - 1));
-      return {
-        ...value,
-        label: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date),
-      };
+  get boxes(): Array<PartnerBox & { locationName: string }> {
+    return this.overview.locations.flatMap((location) => location.boxes.map((box) => ({ ...box, locationName: location.name })));
+  }
+
+  get statusCounts(): Array<{ label: string; count: number; tone: string }> {
+    const groups = [
+      { label: 'In use', status: 'IN_USE', tone: 'blue' },
+      { label: 'Booked', status: 'BOOKED', tone: 'purple' },
+      { label: 'Available', status: 'AVAILABLE', tone: 'green' },
+      { label: 'Maintenance', status: 'MAINTENANCE', tone: 'orange' },
+      { label: 'Offline / paused', status: 'OTHER', tone: 'gray' },
+    ];
+    return groups.map((group) => ({
+      label: group.label, tone: group.tone,
+      count: group.status === 'OTHER'
+        ? this.boxes.filter((box) => ['OFFLINE', 'DEACTIVATED'].includes(box.status)).length
+        : this.boxes.filter((box) => box.status === group.status).length,
+    }));
+  }
+
+  get stats(): Array<{ label: string; value: string; note: string; icon: string; tone: string }> {
+    const previous = this.weekly?.lastWeek.bookings ?? 0;
+    const current = this.weekly?.thisWeek.bookings ?? 0;
+    const delta = previous ? `${current >= previous ? '+' : ''}${current - previous} vs last week` : 'No previous-week baseline';
+    return [
+      { label: 'Locations', value: String(this.overview.locations.length), note: 'Partner locations from backend', icon: 'location', tone: 'blue' },
+      { label: 'Lockers', value: String(this.boxes.length), note: 'Assigned to your partner locations', icon: 'box', tone: 'green' },
+      { label: "This week's bookings", value: String(current), note: delta, icon: 'calendar', tone: 'purple' },
+      { label: 'Average duration', value: this.weekly ? `${this.weekly.thisWeek.avgDurationMin} min` : '—', note: 'This week, from backend stats', icon: 'clock', tone: 'orange' },
+    ];
+  }
+
+  get maxDailyBookings(): number { return Math.max(1, ...this.days.map((day) => day.bookings)); }
+
+  load(): void {
+    this.loading = true;
+    this.errorMessage = '';
+    const today = new Date();
+    const from = new Date(today);
+    from.setDate(today.getDate() - 6);
+    forkJoin({
+      overview: this.api.overview(),
+      weekly: this.api.weeklyComparison(),
+      days: this.api.bookingsPerDay(this.asDate(from), this.asDate(today)),
+    }).subscribe({
+      next: (result) => { this.overview = result.overview; this.weekly = result.weekly; this.days = result.days; this.loading = false; },
+      error: () => { this.errorMessage = 'Data dashboard belum bisa dimuat dari backend. Periksa koneksi lalu coba lagi.'; this.loading = false; },
     });
+  }
+
+  statusLabel(status: string): string {
+    return status.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
+  }
+
+  dayLabel(date: string): string {
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00`));
+  }
+
+  private asDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

@@ -1,138 +1,71 @@
 <main class="lockers-page">
   <header class="page-heading">
-    <div>
-      <p class="page-heading__eyebrow">My Lockers</p>
-      <h1>{{ selectedLocker.location }} <span class="count-pill">{{ lockers.length }} Lockers</span></h1>
-      <p class="page-heading__description">⌖ &nbsp;Jl. Letjen S. Parman No. 28, Jakarta Barat</p>
-    </div>
+    <div><p class="page-heading__eyebrow">My Lockers</p><h1>{{ selectedLocation?.name ?? 'Partner locations' }} <span class="count-pill">{{ lockers.length }} Lockers</span></h1><p class="page-heading__description">⌖ &nbsp;{{ selectedLocation?.address ?? 'Locations assigned to your account' }}</p></div>
     <div class="page-heading__actions">
-      <span class="preview-pill"><i></i> Preview data</span>
-      <button class="outline-button" type="button" (click)="actionMessage = 'Location switching will use live account data after backend integration.'">Change Location <span>⌄</span></button>
+      @if (overview.locations.length > 1) {<select aria-label="Choose location" [ngModel]="selectedLocationId" (ngModelChange)="chooseLocation($event)">@for (location of overview.locations; track location.id) {<option [value]="location.id">{{ location.name }}</option>}</select>}
+      <button class="outline-button" type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Refreshing…' : 'Refresh' }}</button>
+      <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate-all')" [disabled]="!selectedLocation || commandPending">Deactivate all</button>
     </div>
   </header>
-
+  @if (errorMessage) {<p class="dashboard-error" role="alert">{{ errorMessage }} <button type="button" (click)="load()">Retry</button></p>}
   @if (actionMessage) {<p class="action-message" role="status" aria-live="polite">{{ actionMessage }}</p>}
+  @if (loading && !overview.locations.length) {<p class="dashboard-loading" role="status">Loading locations and lockers…</p>}
+  @if (!loading && !overview.locations.length && !errorMessage) {<section class="panel empty-state"><h2>No lockers assigned</h2><p>Partner locations will appear here after the backend assigns them to this account.</p></section>}
 
-  <section class="lockers-top-grid">
-    <article class="panel locker-map-panel">
-      <header class="panel__heading">
-        <div><h2>Locker Layout</h2><p>Real-time status of all lockers at Central Park Mall</p></div>
-        <div class="map-legend">
-          <span><i class="status-dot status-dot--green"></i>In Use</span>
-          <span><i class="status-dot status-dot--blue"></i>Available</span>
-          <span><i class="status-dot status-dot--orange"></i>Maintenance</span>
+  @if (selectedLocation) {
+    <section class="lockers-top-grid">
+      <article class="panel locker-map-panel">
+        <header class="panel__heading"><div><h2>Locker status</h2><p>Current device state for {{ selectedLocation.name }}</p></div><div class="map-legend"><span><i class="status-dot status-dot--green"></i>Available / in use</span><span><i class="status-dot status-dot--blue"></i>Booked</span><span><i class="status-dot status-dot--orange"></i>Maintenance / offline</span></div></header>
+        <div class="locker-map" aria-label="Live locker status grid"><div class="locker-map__topline"><span>CHILLPOD LOCKERS</span><span>{{ selectedLocation.name }}</span></div>
+          <div class="locker-map__rows">
+            @for (locker of lockers; track locker.id) {<button type="button" class="locker-compartment" [class.locker-compartment--selected]="selectedLocker?.id === locker.id" [class.locker-compartment--offline]="locker.status === 'OFFLINE' || locker.status === 'DEACTIVATED'" [class.locker-compartment--maintenance]="locker.status === 'MAINTENANCE'" (click)="selectLocker(locker)" [attr.aria-label]="locker.label + ', ' + statusLabel(locker.status)"><span [class]="'locker-compartment__status locker-compartment__status--' + locker.status.toLowerCase().replace('_', '-')"></span><strong>{{ locker.label }}</strong><span class="locker-compartment__lock">{{ locker.hasCooler ? '❄' : '⌑' }}</span></button>}
+            @empty {<p>No lockers are assigned to this location yet.</p>}
+          </div><div class="locker-map__base"><span></span><span></span><span></span></div>
         </div>
-      </header>
-      <div class="locker-map" aria-label="Interactive locker status layout">
-        <div class="locker-map__topline"><span>CHILLPOD SMART LOCKERS</span><span>Central Park Mall · Level 1</span></div>
-        <div class="locker-map__rows">
-          @for (locker of lockers; track locker.id) {
-            <button
-              type="button"
-              class="locker-compartment"
-              [class.locker-compartment--selected]="selectedLocker.id === locker.id"
-              [class.locker-compartment--offline]="locker.status === 'Offline'"
-              [class.locker-compartment--maintenance]="locker.status === 'Maintenance'"
-              (click)="selectLocker(locker)"
-              [attr.aria-label]="locker.id + ', ' + locker.status"
-            >
-              <span class="locker-compartment__status" [class]="'locker-compartment__status locker-compartment__status--' + locker.status.toLowerCase().replace(' ', '-')"></span>
-              <strong>{{ locker.id }}</strong>
-              <span class="locker-compartment__lock">⌑</span>
-            </button>
-          }
-        </div>
-        <div class="locker-map__base"><span></span><span></span><span></span></div>
-      </div>
-    </article>
+      </article>
 
-    <aside class="panel locker-detail">
-      <header class="locker-detail__heading">
-        <div><h2>Locker {{ selectedLocker.id }}</h2><span [class]="'status-badge status-badge--' + selectedLocker.status.toLowerCase().replace(' ', '-')"><i></i>{{ selectedLocker.status }}</span></div>
-        <button class="more-button" type="button" aria-label="More locker actions" (click)="actionMessage = 'Select a locker action below.'">···</button>
-      </header>
-      <p class="locker-detail__device">Device ID: {{ selectedLocker.id }}-A52B-CC73-4b03-91D1</p>
-      <div class="locker-detail__preview"></div>
-      <dl class="locker-details-list">
-        <div><dt>Door status</dt><dd>{{ selectedLocker.status === 'In use' ? 'Locked' : 'Closed' }}</dd></div>
-        <div><dt>Contains package</dt><dd>{{ selectedLocker.bookingId ? 'Yes' : 'No' }}</dd></div>
-        <div><dt>Temperature</dt><dd>{{ selectedLocker.temperature }}</dd></div>
-        <div><dt>Humidity</dt><dd>{{ selectedLocker.humidity }}</dd></div>
-        <div><dt>Booking ID</dt><dd>{{ selectedLocker.bookingId || '—' }}</dd></div>
-        <div><dt>Customer name</dt><dd>{{ selectedLocker.customer || '—' }}</dd></div>
-        <div><dt>Started at</dt><dd>{{ selectedLocker.bookingId ? formatDate(selectedLocker.startedAt) : '—' }}</dd></div>
-        <div><dt>Ends at</dt><dd>{{ selectedLocker.bookingId ? formatDate(selectedLocker.endsAt) : '—' }}</dd></div>
-        <div><dt>Is for delivery</dt><dd>{{ selectedLocker.delivery ? 'Yes' : 'No' }}</dd></div>
-      </dl>
-      <div class="locker-detail__actions">
-        <button class="outline-button outline-button--danger" type="button" [disabled]="selectedLocker.status === 'Offline'" (click)="pendingAction = 'Force unlock'">Force unlock</button>
-        <button class="outline-button outline-button--danger" type="button" (click)="pendingAction = 'Deactivate'">Deactivate</button>
-        <a class="outline-button" routerLink="/dashboard/bookings">View booking</a>
-      </div>
-    </aside>
-  </section>
+      <aside class="panel locker-detail">
+        @if (selectedLocker; as locker) {
+          <header class="locker-detail__heading"><div><h2>{{ locker.label }}</h2><span [class]="'status-badge status-badge--' + locker.status.toLowerCase().replace('_', '-')"><i></i>{{ statusLabel(locker.status) }}</span></div></header>
+          <p class="locker-detail__device">Device ID: {{ locker.id }}</p>
+          <div class="locker-detail__preview"></div>
+          <dl class="locker-details-list">
+            <div><dt>Locker type</dt><dd>{{ locker.hasCooler ? 'Cooling' : 'Normal' }}</dd></div>
+            <div><dt>Temperature</dt><dd>{{ temperatureLabel(locker.reading) }}</dd></div>
+            <div><dt>Humidity</dt><dd>{{ humidityLabel(locker.reading) }}</dd></div>
+            <div><dt>Door</dt><dd>{{ locker.reading ? (locker.reading.doorOpen ? 'Open' : 'Closed') : 'No reading' }}</dd></div>
+            <div><dt>Lock</dt><dd>{{ locker.reading ? (locker.reading.locked ? 'Locked' : 'Unlocked') : 'No reading' }}</dd></div>
+            <div><dt>Object present</dt><dd>{{ locker.reading ? (locker.reading.objectPresent ? 'Yes' : 'No') : 'No reading' }}</dd></div>
+            <div><dt>Cooler</dt><dd>{{ locker.reading ? (locker.reading.coolerOn ? 'On' : 'Off') : (locker.hasCooler ? 'No reading' : 'Not fitted') }}</dd></div>
+            <div><dt>Current booking</dt><dd>{{ locker.currentBookingId ?? '—' }}</dd></div>
+            <div><dt>Last reading</dt><dd>{{ formatDate(locker.reading?.ts) }}</dd></div>
+          </dl>
+          <div class="locker-detail__actions">
+            <button class="outline-button outline-button--danger" type="button" (click)="requestAction('unlock')" [disabled]="commandPending || locker.status === 'OFFLINE'">Force unlock</button>
+            <button class="outline-button" type="button" (click)="requestAction('reset')" [disabled]="commandPending || locker.status === 'OFFLINE'">Reset</button>
+            @if (locker.status === 'DEACTIVATED') {<button class="outline-button" type="button" (click)="requestAction('activate')" [disabled]="commandPending">Activate</button>} @else {<button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate')" [disabled]="commandPending">Deactivate</button>}
+            <button class="outline-button" type="button" (click)="requestAction('maintenance')" [disabled]="commandPending">{{ locker.status === 'MAINTENANCE' ? 'Clear maintenance' : 'Set maintenance' }}</button>
+            @if (locker.hasCooler && locker.reading?.coolerOn) {<button class="outline-button" type="button" (click)="requestAction('cooler-off')" [disabled]="commandPending">Cooler off</button>}
+            <a class="outline-button" routerLink="/dashboard/bookings">View bookings</a>
+          </div>
+        } @else {<div class="empty-state"><h2>Select a locker</h2><p>Choose a locker to view its latest device reading and available backend commands.</p></div>}
+      </aside>
+    </section>
 
-  <section class="lockers-bottom-grid">
-    <article class="panel all-lockers-panel">
-      <header class="panel__heading all-lockers-panel__heading">
-        <div><h2>All Lockers</h2><p>Manage devices at this location</p></div>
-        <button class="primary-button" type="button" (click)="addLockerOpen = true"><span>＋</span> Add Locker</button>
-      </header>
-      <div class="table-toolbar">
-        <label class="search-field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg><input [(ngModel)]="searchTerm" placeholder="Search locker ID..." /></label>
-        <select [(ngModel)]="selectedStatus" aria-label="Filter by status">
-          @for (status of statusOptions; track status) {<option [ngValue]="status">{{ status }}</option>}
-        </select>
-      </div>
-      <div class="table-scroll">
-        <table class="data-table">
-          <thead><tr><th>Locker ID</th><th>Type</th><th>Status</th><th>Current Booking</th><th>Time Left</th><th>Actions</th></tr></thead>
-          <tbody>
-            @for (locker of filteredLockers; track locker.id) {
-              <tr [class.data-table__row--selected]="selectedLocker.id === locker.id" (click)="selectLocker(locker)">
-                <td><strong>{{ locker.id }}</strong></td><td><span class="type-label" [class.type-label--cooling]="locker.type === 'Cooling'">{{ locker.type }}</span></td>
-                <td><span [class]="'status-badge status-badge--' + locker.status.toLowerCase().replace(' ', '-')"><i></i>{{ locker.status }}</span></td>
-                <td>{{ locker.bookingId || '—' }}</td><td>{{ locker.bookingId ? '1h 20m left' : '—' }}</td>
-                <td><button class="row-link" type="button" (click)="$event.stopPropagation(); selectLocker(locker)">View</button><button class="row-more" type="button" aria-label="More actions" (click)="$event.stopPropagation(); selectLocker(locker)">···</button></td>
-              </tr>
-            } @empty {<tr><td class="empty-cell" colspan="6">No lockers match your search.</td></tr>}
-          </tbody>
-        </table>
-      </div>
-    </article>
-
-    <article class="panel locker-activity-panel">
-      <header class="panel__heading"><div><h2>Recent Activity</h2><p>Latest device updates</p></div><a class="panel__link" routerLink="/dashboard/bookings">All activity ›</a></header>
-      <ul class="activity-list">
-        @for (item of activity; track item.title) {
-          <li><span [class]="'activity-list__icon activity-list__icon--' + item.tone">{{ item.icon === 'tools' ? '⚒' : '▣' }}</span><span class="activity-list__copy"><strong>{{ item.title }}</strong><small>{{ item.description }}</small></span><time>{{ item.time }}</time></li>
-        }
-      </ul>
-    </article>
-  </section>
-
-  @if (addLockerOpen) {
-    <div class="dialog-backdrop" (click)="addLockerOpen = false">
-      <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="add-locker-title" (click)="$event.stopPropagation()">
-        <button class="dialog-card__close" type="button" aria-label="Close" (click)="addLockerOpen = false">×</button>
-        <h2 id="add-locker-title">Add a Locker</h2><p>Add a sample locker to this local dashboard preview.</p>
-        <form class="locker-form" (ngSubmit)="addLocker()" #lockerForm="ngForm">
-          <label><span>Locker ID</span><input name="lockerId" [(ngModel)]="draftLockerId" placeholder="CP-013" required /></label>
-          <label><span>Locker Type</span><select name="type" [(ngModel)]="draftType"><option value="Normal">Normal</option><option value="Cooling">Cooling</option></select></label>
-          <button class="primary-button" type="submit" [disabled]="lockerForm.invalid">Add to preview</button>
-        </form>
-      </section>
-    </div>
+    <section class="panel all-lockers-panel">
+      <header class="panel__heading all-lockers-panel__heading"><div><h2>All Lockers</h2><p>Backend managed devices · {{ lockers.length }} total</p></div><div class="table-toolbar"><label class="search-field"><input [(ngModel)]="searchTerm" placeholder="Search ID, label, or booking…" /></label><select [(ngModel)]="selectedStatus" aria-label="Filter by status">@for (status of statusOptions; track status) {<option [ngValue]="status">{{ status === 'ALL' ? 'All statuses' : statusLabel(status) }}</option>}</select></div></header>
+      <div class="table-scroll"><table class="data-table"><thead><tr><th>Locker ID</th><th>Label</th><th>Type</th><th>Status</th><th>Current Booking</th><th>Temperature</th><th>Actions</th></tr></thead><tbody>
+        @for (locker of filteredLockers; track locker.id) {<tr [class.data-table__row--selected]="selectedLocker?.id === locker.id" (click)="selectLocker(locker)"><td><strong>{{ locker.id }}</strong></td><td>{{ locker.label }}</td><td>{{ locker.hasCooler ? 'Cooling' : 'Normal' }}</td><td><span [class]="'status-badge status-badge--' + locker.status.toLowerCase().replace('_', '-')"><i></i>{{ statusLabel(locker.status) }}</span></td><td>{{ locker.currentBookingId ?? '—' }}</td><td>{{ temperatureLabel(locker.reading, '—') }}</td><td><button class="row-link" type="button" (click)="$event.stopPropagation(); selectLocker(locker)">View</button></td></tr>}
+        @empty {<tr><td class="empty-cell" colspan="7">No lockers match your search and status filter.</td></tr>}
+      </tbody></table></div>
+    </section>
   }
 
   @if (pendingAction) {
-    <div class="dialog-backdrop" (click)="pendingAction = null">
-      <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="locker-action-title" (click)="$event.stopPropagation()">
-        <button class="dialog-card__close" type="button" aria-label="Close" (click)="pendingAction = null">×</button>
-        <h2 id="locker-action-title">{{ pendingAction }} {{ selectedLocker.id }}?</h2>
-        <p>This is a preview only. No command will be sent to the locker.</p>
-        <div class="dialog-card__actions"><button class="outline-button" type="button" (click)="pendingAction = null">Cancel</button><button class="primary-button" type="button" (click)="confirmAction()">Continue preview</button></div>
-      </section>
-    </div>
+    <div class="dialog-backdrop" (click)="pendingAction = null"><section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="locker-action-title" (click)="$event.stopPropagation()">
+      <button class="dialog-card__close" type="button" aria-label="Close" (click)="pendingAction = null">×</button><h2 id="locker-action-title">{{ actionLabel }}{{ pendingAction === 'deactivate-all' ? ' at ' + selectedLocation?.name : ' ' + selectedLocker?.label }}?</h2>
+      <p>This command will be sent to the partner backend and may change the physical device. The backend accepts the command before the locker reports its new state.</p>
+      <div class="dialog-card__actions"><button class="outline-button" type="button" (click)="pendingAction = null">Cancel</button><button class="primary-button" type="button" (click)="confirmAction()">{{ commandPending ? 'Sending…' : 'Send command' }}</button></div>
+    </section></div>
   }
 </main>

@@ -1,30 +1,52 @@
-import { Component } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { Component, OnInit } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PREVIEW_BOOKINGS } from '../../data/preview-data';
+import { PartnerApiService, DayCount, WeeklyComparison } from '../../core/services/partner-api.service';
 
 @Component({
   selector: 'app-earnings',
-  imports: [DatePipe, FormsModule],
+  imports: [DecimalPipe, FormsModule],
   templateUrl: './earnings.html',
   styleUrl: './earnings.scss',
 })
-export class Earnings {
-  readonly bookings = PREVIEW_BOOKINGS;
-  readonly days = this.createDays();
-  readonly periodOptions = ['Last 7 Days', 'Last 30 Days', 'This Year'];
-  period = this.periodOptions[0];
+export class Earnings implements OnInit {
+  days: DayCount[] = [];
+  weekly: WeeklyComparison | null = null;
+  period: 'Last 7 Days' | 'Last 30 Days' = 'Last 7 Days';
+  loading = true;
+  errorMessage = '';
 
-  formatMoney(value: number): string {
-    return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+  constructor(private readonly api: PartnerApiService) {}
+  ngOnInit(): void { this.load(); }
+
+  get maxDailyBookings(): number { return Math.max(1, ...this.days.map((day) => day.bookings)); }
+
+  load(): void {
+    this.loading = true;
+    this.errorMessage = '';
+    const end = new Date();
+    const start = new Date(end);
+    start.setDate(end.getDate() - (this.period === 'Last 7 Days' ? 6 : 29));
+    this.api.weeklyComparison().subscribe({
+      next: (weekly) => { this.weekly = weekly; this.loadDays(start, end); },
+      error: () => { this.errorMessage = 'Backend stats belum bisa dimuat. Coba lagi.'; this.loading = false; },
+    });
   }
 
-  private createDays(): Array<{ label: string; amount: number }> {
-    const amounts = [195, 220, 250, 310, 280, 335, 390];
-    return amounts.map((amount, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (amounts.length - index - 1));
-      return { amount, label: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(date) };
+  setPeriod(period: 'Last 7 Days' | 'Last 30 Days'): void { this.period = period; this.load(); }
+
+  dayLabel(date: string): string {
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00`));
+  }
+
+  private loadDays(start: Date, end: Date): void {
+    this.api.bookingsPerDay(this.asDate(start), this.asDate(end)).subscribe({
+      next: (days) => { this.days = days; this.loading = false; },
+      error: () => { this.errorMessage = 'Daily booking stats belum bisa dimuat. Coba lagi.'; this.loading = false; },
     });
+  }
+
+  private asDate(date: Date): string {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
   }
 }

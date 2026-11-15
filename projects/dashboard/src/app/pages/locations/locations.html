@@ -1,42 +1,39 @@
 <main class="locations-page">
-  <header class="page-heading"><div><p class="page-heading__eyebrow">Location &amp; Settings</p><h1>Manage your locations</h1><p class="page-heading__description">Update location details and operating preferences.</p></div><span class="preview-pill"><i></i> Preview data</span></header>
-  @if(message){<p class="settings-message" role="status">{{ message }}</p>}
+  <header class="page-heading"><div><p class="page-heading__eyebrow">Locations</p><h1>Partner locations</h1><p class="page-heading__description">Location details and device status provided by the partner overview endpoint.</p></div><button class="primary-button" type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Refreshing…' : 'Refresh' }}</button></header>
+  @if(errorMessage){<p class="dashboard-error" role="alert">{{ errorMessage }} <button type="button" (click)="load()">Retry</button></p>}
+  @if(loading && !overview.locations.length){<p class="dashboard-loading" role="status">Loading partner locations…</p>}
+  @if(!loading && !overview.locations.length && !errorMessage){<section class="panel empty-state"><h2>No locations assigned</h2><p>There are no locations assigned to this partner account yet.</p></section>}
 
-  <form class="settings-layout" (ngSubmit)="saveSettings()">
-    <section class="settings-main">
-      <article class="panel location-card">
-        <div class="location-card__image" role="img" aria-label="ChillPod lockers at Central Park Mall"></div>
-        <div class="location-card__body">
-          <div class="location-card__title"><div><span class="location-card__eyebrow">PARTNER LOCATION</span><h2>{{ locationName }}</h2><p>⌖ &nbsp;{{ address }}</p></div><span class="active-pill"><i></i>{{ isActive ? 'Active' : 'Paused' }}</span></div>
-          <div class="location-facts"><div><small>Installed lockers</small><strong>12</strong></div><div><small>Current occupancy</small><strong>78%</strong></div><div><small>Operating status</small><strong>{{ isActive ? 'Open' : 'Paused' }}</strong></div></div>
-        </div>
-      </article>
+  @for (location of overview.locations; track location.id) {
+    <section class="settings-layout">
+      <div class="settings-main">
+        <article class="panel location-card">
+          <div class="location-card__image" role="img" aria-label="Partner location"></div>
+          <div class="location-card__body">
+            <div class="location-card__title"><div><span class="location-card__eyebrow">PARTNER LOCATION</span><h2>{{ location.name }}</h2><p>⌖ &nbsp;{{ location.address }}</p></div><span class="active-pill"><i></i>{{ location.boxes.length ? 'Reporting devices' : 'No devices' }}</span></div>
+            <div class="location-facts"><div><small>Installed lockers</small><strong>{{ location.boxes.length }}</strong></div><div><small>Device latency</small><strong>{{ location.latencyMs === null ? '—' : location.latencyMs + ' ms' }}</strong></div><div><small>Last latency sample</small><strong>{{ location.latencyTs ? (location.latencyTs | date:'short') : '—' }}</strong></div></div>
+          </div>
+        </article>
 
-      <article class="panel settings-panel">
-        <header class="panel-heading"><div><h2>Location Details</h2><p>Information customers see when choosing a locker location.</p></div></header>
-        <div class="settings-fields">
-          <label><span>Location name</span><input name="locationName" [(ngModel)]="locationName" required /></label>
-          <label><span>Street address</span><input name="address" [(ngModel)]="address" required /></label>
-          <label><span>Location manager</span><input name="manager" [(ngModel)]="manager" /></label>
-          <label><span>Contact email</span><input name="contactEmail" type="email" [(ngModel)]="contactEmail" /></label>
-        </div>
-      </article>
+        <article class="panel settings-panel">
+          <header class="panel-heading"><div><h2>Device status</h2><p>Live statuses currently available from the backend.</p></div></header>
+          <div class="settings-fields location-status-grid">
+            <div><span>Available</span><strong>{{ statusCount(location, 'AVAILABLE') }}</strong></div>
+            <div><span>Booked</span><strong>{{ statusCount(location, 'BOOKED') }}</strong></div>
+            <div><span>In use</span><strong>{{ statusCount(location, 'IN_USE') }}</strong></div>
+            <div><span>Maintenance</span><strong>{{ statusCounts(location).maintenance }}</strong></div>
+            <div><span>Offline or deactivated</span><strong>{{ statusCounts(location).offline }}</strong></div>
+          </div>
+        </article>
 
-      <article class="panel settings-panel">
-        <header class="panel-heading"><div><h2>Operating Hours</h2><p>Choose when customers can access lockers at this location.</p></div></header>
-        <div class="settings-fields settings-fields--hours">
-          <label><span>Opening time</span><input name="openingTime" type="time" [(ngModel)]="openingTime" /></label>
-          <label><span>Closing time</span><input name="closingTime" type="time" [(ngModel)]="closingTime" /></label>
-          <label class="settings-fields__wide"><span>Time zone</span><select name="timezone" [(ngModel)]="timezone"><option>Asia/Jakarta (GMT+7)</option><option>Asia/Makassar (GMT+8)</option><option>Asia/Jayapura (GMT+9)</option></select></label>
-        </div>
-        <label class="open-toggle"><input name="isActive" type="checkbox" [(ngModel)]="isActive" /><span class="open-toggle__switch"></span><span><strong>Location is open</strong><small>Customers can make bookings while this is enabled.</small></span></label>
-      </article>
-      <div class="settings-actions"><button class="secondary-button" type="button" (click)="message = 'Changes were discarded in this preview.'">Cancel</button><button class="primary-button" type="submit">Save Changes</button></div>
+        <article class="panel settings-panel contract-note">
+          <header class="panel-heading"><div><h2>Location settings</h2><p>Read only</p></div></header>
+          <p>The current backend contract exposes location name, address, device list, and latency. It does not provide endpoints to edit manager contact details, opening hours, map pins, or location state, so those controls are not shown as editable.</p>
+        </article>
+      </div>
+      <aside class="settings-aside">
+        <article class="panel location-support-card"><span class="location-support-card__icon">⌖</span><h2>{{ location.name }}</h2><p>{{ location.address }}</p><p>{{ location.boxes.length }} locker records assigned to this partner account.</p><a class="secondary-button" routerLink="/dashboard/lockers">Manage lockers</a></article>
+      </aside>
     </section>
-
-    <aside class="settings-aside">
-      <article class="panel location-map-card"><header class="panel-heading"><div><h2>Location Map</h2><p>Customer pickup point</p></div><button type="button" aria-label="Edit map pin" (click)="message = 'Map pin editing will connect to location services later.'">···</button></header><div class="map-preview"><span class="map-preview__road map-preview__road--one"></span><span class="map-preview__road map-preview__road--two"></span><span class="map-preview__pin">⌖</span><span class="map-preview__label">Central Park Mall</span></div><p class="map-address">{{ address }}</p></article>
-      <article class="panel location-support-card"><span class="location-support-card__icon">?</span><h2>Need another location?</h2><p>Request additional ChillPod lockers for another site.</p><button class="secondary-button" type="button" (click)="message = 'Location requests will be sent to the partnership team after backend integration.'">Request a Location</button></article>
-    </aside>
-  </form>
+  }
 </main>

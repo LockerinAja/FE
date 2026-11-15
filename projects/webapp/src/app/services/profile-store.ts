@@ -1,24 +1,20 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { AuthService } from '../core/services/auth.service';
 
 export interface UserProfilePreview {
-  name: string;
-  email: string;
-  phone: string;
-  avatarUrl: string | null;
+  email: string | null;
 }
 
 @Injectable({ providedIn: 'root' })
 export class ProfileStore {
-  private readonly profileState = signal<UserProfilePreview>({
-    name: 'John Doe',
-    email: 'john.doe@gmail.com',
-    phone: '+62 812-3456-7890',
-    avatarUrl: null,
-  });
+  private readonly authService = inject(AuthService);
+  private readonly profileState = signal<UserProfilePreview>({ email: null });
 
   readonly profile = this.profileState.asReadonly();
 
-  updateProfile(profile: Partial<UserProfilePreview>): void {
-    this.profileState.update((current) => ({ ...current, ...profile }));
+  constructor() {
+    this.authService.currentUser$.subscribe((user) => {
+      this.profileState.set({ email: user?.email ?? null });
+    });
   }
 }

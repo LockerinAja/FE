@@ -7,6 +7,21 @@
   gap: 18px;
 }
 
+.dashboard-error,.dashboard-loading,.empty-state,.earnings-contract-note,.support-contract-note {
+  padding: 14px 16px;
+  border: 1px solid #e3ebf5;
+  border-radius: 11px;
+  background: #fff;
+  color: #536981;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.dashboard-error { border-color: #f0d1d4; color: #a72d38; background: #fff8f8; }
+.dashboard-error button { margin-left: 8px; border: 0; color: #1478e6; background: transparent; font-weight: 700; cursor: pointer; }
+.empty-state h2 { margin: 0 0 5px; color: #193450; font-size: 14px; }
+.empty-state p,.earnings-contract-note p,.support-contract-note p { margin: 0; }
+.earnings-contract-note strong,.support-contract-note strong { display: block; margin-bottom: 5px; color: #193450; }
+
 .page-heading {
   display: flex;
   align-items: end;
