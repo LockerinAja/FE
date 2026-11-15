@@ -3,7 +3,6 @@
     <div><p class="page-heading__eyebrow">My Lockers</p><h1>{{ selectedLocation?.name ?? 'Partner locations' }} <span class="count-pill">{{ lockers.length }} Lockers</span></h1><p class="page-heading__description">⌖ &nbsp;{{ selectedLocation?.address ?? 'Locations assigned to your account' }}</p></div>
     <div class="page-heading__actions">
       @if (overview.locations.length > 1) {<select aria-label="Choose location" [ngModel]="selectedLocationId" (ngModelChange)="chooseLocation($event)">@for (location of overview.locations; track location.id) {<option [value]="location.id">{{ location.name }}</option>}</select>}
-      <button class="outline-button" type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Refreshing…' : 'Refresh' }}</button>
       <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate-all')" [disabled]="!selectedLocation || commandPending">Deactivate all</button>
     </div>
   </header>

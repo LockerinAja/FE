@@ -59,11 +59,11 @@
 .row-more { width: 24px; height: 23px; border: 0; border-radius: 5px; background: transparent; color: #74869b; cursor: pointer; font-size: 14px; }
 .row-more:hover { background: #eef5fc; }
 .empty-cell { padding: 30px !important; color: #8797aa; text-align: center; }
-.history-panel__footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; color: #8998aa; font-size: 8px; }
-.history-panel__footer div { display: flex; gap: 5px; }
+.history-panel__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 12px; color: #8998aa; font-size: 8px; }
+.history-panel__footer div { display: flex; align-items: center; gap: 5px; }
 .history-panel__footer button { width: 25px; height: 24px; border: 1px solid #e2e9f0; border-radius: 6px; background: #fff; color: #6d8096; }
 .history-panel__footer button:disabled { opacity: .45; }
-.history-panel__footer .history-panel__page { border-color: #1687ff; background: #1687ff; color: #fff; }
+.history-panel__page { display: inline-grid; min-height: 24px; padding: 0 8px; place-items: center; border-radius: 6px; background: #1687ff; color: #fff; white-space: nowrap; }
 .dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 18px; background: rgb(14 35 58 / 43%); }
 .dialog-card { position: relative; width: min(100%, 390px); padding: 24px; border: 1px solid #e5edf5; border-radius: 15px; background: #fff; box-shadow: 0 20px 60px rgb(12 35 60 / 22%); }
 .dialog-card__close { position: absolute; top: 11px; right: 11px; width: 28px; height: 28px; border: 0; border-radius: 50%; background: #f1f5f9; color: #687b91; cursor: pointer; font-size: 19px; }

@@ -3,14 +3,25 @@
 
   <section class="welcome-card" aria-labelledby="welcome-title">
     <app-brand-logo />
-    <h1 id="welcome-title">Your Food, Kept <span>Perfect.</span></h1>
+    <h1 id="welcome-title">Partner Dashboard</h1>
     <div class="welcome-card__actions">
-      <a class="welcome-button welcome-button--primary" href="https://thankful-pond-051daf600.6.azurestaticapps.net/login">
-        Book a locker
-      </a>
-      <a class="welcome-button welcome-button--light" routerLink="/login">Sign in</a>
+      <a class="welcome-button welcome-button--primary" routerLink="/login">Sign in</a>
+    </div>
+    <div class="welcome-card__partnership">
+      <h2>Want to host your own ChillPod?</h2>
+      <button class="welcome-button welcome-button--light" type="button" (click)="partnerDialog.showModal()">
+        Become our partner
+      </button>
     </div>
   </section>
+
+  <dialog #partnerDialog class="partner-dialog" aria-labelledby="partner-dialog-title" aria-describedby="partner-dialog-description">
+    <h2 id="partner-dialog-title">Become our partner</h2>
+    <p id="partner-dialog-description">Contact ChillPod to request a Partner account for your location.</p>
+    <form method="dialog">
+      <button class="welcome-button welcome-button--primary" type="submit">Close</button>
+    </form>
+  </dialog>
 
   <footer class="welcome-page__footer">ChillPod · Smart locker solutions</footer>
 </main>

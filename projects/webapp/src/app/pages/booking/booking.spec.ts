@@ -52,6 +52,26 @@ describe('Booking', () => {
     expect(TestBed.createComponent(Booking).componentInstance).toBeTruthy();
   });
 
+  it('offers booking guidance when there is no reservation and removes it once a booking exists', async () => {
+    fixture = TestBed.createComponent(Booking);
+    fixture.detectChanges();
+    expect(button('Need Help?')).toBeUndefined();
+    await render();
+
+    button('Need Help?')!.click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(dialog.textContent).toContain('Book a locker from Home to get started.');
+    expect(dialog.querySelector('a')).toBeNull();
+
+    backendBooking = sampleBooking(30, 60);
+    userEvents.next({ type: 'booking_status', data: { bookingId: 'booking-a', status: 'BOOKED' } });
+    await render();
+    expect(fixture.componentInstance.bookingData?.id).toBe('booking-a');
+    expect(button('Need Help?')).toBeUndefined();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+  });
+
   it('cancels an upcoming booking after confirmation and renders the returned status', async () => {
     backendBooking = sampleBooking(30, 60);
     fixture = TestBed.createComponent(Booking);

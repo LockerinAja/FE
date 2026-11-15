@@ -57,6 +57,7 @@ export class Booking implements OnInit, OnDestroy {
       this.actionMessage = '';
       this.actionPending = false;
       this.confirmCancellation = false;
+      this.helpOpen = false;
       this.bookingData = this.booking = null;
       this.syncBoxStream();
       this.loadBooking();
@@ -115,6 +116,7 @@ export class Booking implements OnInit, OnDestroy {
       this.isLoading = true;
       this.noBooking = false;
       this.loadError = '';
+      this.changeDetector.markForCheck();
     }
     const bookingId = this.route.snapshot.paramMap.get('id') ?? this.bookingData?.id;
     this.bookingRequest = from(this.authService.ensureSession()).pipe(
@@ -293,6 +295,7 @@ export class Booking implements OnInit, OnDestroy {
   }
 
   private setBooking(booking: BookingDto): void {
+    this.helpOpen = false;
     this.bookingData = booking;
     this.customerPin = this.readSessionPin(`chillpod:locker-pin:${booking.id}`);
     this.courierPin = this.readSessionPin(`chillpod:courier-pin:${booking.id}`);

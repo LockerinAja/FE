@@ -26,4 +26,19 @@ describe('Profile', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('keeps the Help & Support heading and close button outside the scrolling content', () => {
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    view.querySelector<HTMLButtonElement>('app-support-link button')!.click();
+    fixture.detectChanges();
+
+    const dialog = view.querySelector('.profile-dialog--support')!;
+    const body = dialog.querySelector('.profile-support__body')!;
+    expect(body.querySelector('article')).not.toBeNull();
+    expect(body.querySelector('button')).toBeNull();
+    dialog.querySelector<HTMLButtonElement>('.profile-dialog__close')!.click();
+    fixture.detectChanges();
+    expect(view.querySelector('[role="dialog"]')).toBeNull();
+  });
 });

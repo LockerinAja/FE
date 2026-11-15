@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Subscription } from 'rxjs';
@@ -28,8 +28,9 @@ export class Bookings implements OnInit, OnDestroy {
   statusFilter: BookingStatusFilter = 'ALL';
   range: 'Last 7 Days' | 'Last 30 Days' = 'Last 7 Days';
   private readonly liveSubscription = new Subscription();
+  private loadRequest?: Subscription;
 
-  constructor(private readonly api: PartnerApiService) {}
+  constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
 
   ngOnInit(): void {
     this.load();
@@ -38,7 +39,10 @@ export class Bookings implements OnInit, OnDestroy {
     }));
   }
 
-  ngOnDestroy(): void { this.liveSubscription.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.loadRequest?.unsubscribe();
+    this.liveSubscription.unsubscribe();
+  }
 
   get filteredBookings(): PartnerBooking[] {
     const query = this.searchTerm.trim().toLowerCase();
@@ -50,19 +54,32 @@ export class Bookings implements OnInit, OnDestroy {
   get averageDuration(): number { return this.weekly?.thisWeek.avgDurationMin ?? 0; }
 
   load(): void {
+    this.loadRequest?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
+    this.changeDetector.markForCheck();
     const end = new Date();
     const start = new Date(end);
     start.setDate(end.getDate() - (this.range === 'Last 7 Days' ? 6 : 29));
     const status = this.statusFilter === 'ALL' ? undefined : this.statusFilter;
-    forkJoin({
+    this.loadRequest = forkJoin({
       page: this.api.bookings(this.page, this.pageSize, status),
       weekly: this.api.weeklyComparison(),
       days: this.api.bookingsPerDay(this.asDate(start), this.asDate(end)),
     }).subscribe({
-      next: (result) => { this.bookings = result.page.items; this.total = result.page.total; this.weekly = result.weekly; this.days = result.days; this.loading = false; },
-      error: () => { this.errorMessage = 'Booking data belum bisa dimuat dari backend. Periksa koneksi lalu coba lagi.'; this.loading = false; },
+      next: (result) => {
+        this.bookings = result.page.items;
+        this.total = result.page.total;
+        this.weekly = result.weekly;
+        this.days = result.days;
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.errorMessage = 'Could not load booking data. Please try again.';
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 

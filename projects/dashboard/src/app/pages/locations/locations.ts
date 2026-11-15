@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { PartnerApiService, PartnerLocation, PartnerOverview } from '../../core/services/partner-api.service';
@@ -16,23 +16,40 @@ export class Locations implements OnInit, OnDestroy {
   loading = true;
   errorMessage = '';
   private readonly liveSubscription = new Subscription();
+  private loadRequest?: Subscription;
 
-  constructor(private readonly api: PartnerApiService) {}
+  constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
   ngOnInit(): void {
     this.load();
     this.liveSubscription.add(this.api.partnerEvents$.subscribe((event) => {
-      if (event.type === 'reading' || event.type === 'box_status') this.overview = applyPartnerEventToOverview(this.overview, event);
+      if (event.type === 'reading' || event.type === 'box_status') {
+        this.overview = applyPartnerEventToOverview(this.overview, event);
+        this.changeDetector.markForCheck();
+      }
     }));
   }
 
-  ngOnDestroy(): void { this.liveSubscription.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.loadRequest?.unsubscribe();
+    this.liveSubscription.unsubscribe();
+  }
 
   load(): void {
+    this.loadRequest?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
-    this.api.overview().subscribe({
-      next: (data) => { this.overview = data; this.loading = false; },
-      error: () => { this.errorMessage = 'Location data belum bisa dimuat dari backend. Coba lagi.'; this.loading = false; },
+    this.changeDetector.markForCheck();
+    this.loadRequest = this.api.overview().subscribe({
+      next: (data) => {
+        this.overview = data;
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.errorMessage = 'Could not load location data. Please try again.';
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 

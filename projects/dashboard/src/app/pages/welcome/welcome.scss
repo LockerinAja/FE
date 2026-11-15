@@ -63,15 +63,59 @@
   letter-spacing: -.5px;
 }
 
-.welcome-card h1 span {
-  color: #1687ff;
-}
-
-.welcome-card__actions {
+.welcome-card__actions,
+.welcome-card__partnership {
   display: grid;
   width: min(100%, 270px);
   gap: 10px;
+}
+
+.welcome-card__actions {
   margin-top: 34px;
+}
+
+.welcome-card__partnership {
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #dbe7f2;
+}
+
+.welcome-card__partnership h2 {
+  margin: 0;
+  color: #1d334b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.partner-dialog {
+  width: min(100% - 36px, 390px);
+  padding: 24px;
+  border: 1px solid #dbe7f2;
+  border-radius: 16px;
+  background: #fff;
+  color: #152d49;
+  box-shadow: 0 18px 50px rgb(18 31 52 / 22%);
+}
+
+.partner-dialog::backdrop {
+  background: rgb(18 31 52 / 42%);
+}
+
+.partner-dialog h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.partner-dialog p {
+  margin: 10px 0 18px;
+  color: #46566e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.partner-dialog form {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .welcome-button {

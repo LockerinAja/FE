@@ -1,6 +1,6 @@
 <main class="login-page">
   <section class="login-card">
-    <a class="login-brand" routerLink="/"><app-brand-logo /></a>
+    <a class="login-brand" routerLink="/" aria-label="ChillPod welcome page"><app-brand-logo /></a>
     <p class="login-eyebrow">PARTNER PORTAL</p>
     <h1>Sign in to your account</h1>
     <p class="login-description">Use the partner account assigned to your ChillPod location.</p>
@@ -15,6 +15,5 @@
         {{ isSubmitting() ? 'Signing in…' : 'Sign in' }}
       </button>
     </form>
-    <a class="login-back" routerLink="/">Back to welcome</a>
   </section>
 </main>

@@ -1,5 +1,5 @@
 <main class="bookings-page">
-  <header class="page-heading"><div><p class="page-heading__eyebrow">Bookings</p><h1>Partner bookings</h1><p class="page-heading__description">Bookings for locations assigned to your partner account.</p></div><button class="filter-button" type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Refreshing…' : 'Refresh data' }}</button></header>
+  <header class="page-heading"><div><p class="page-heading__eyebrow">Bookings</p><h1>Partner bookings</h1><p class="page-heading__description">Bookings for locations assigned to your partner account.</p></div></header>
   @if (errorMessage) { <p class="dashboard-error" role="alert">{{ errorMessage }} <button type="button" (click)="load()">Retry</button></p> }
 
   <section class="booking-summary-grid" aria-label="Booking summary">
@@ -50,7 +50,14 @@
         </tbody>
       </table>
     </div>
-    <footer class="history-panel__footer"><span>Showing {{ filteredBookings.length }} on this page · {{ total }} total</span><div><button type="button" (click)="previousPage()" [disabled]="page === 0">‹</button><button type="button" class="history-panel__page">{{ page + 1 }} / {{ pageCount }}</button><button type="button" (click)="nextPage()" [disabled]="page + 1 >= pageCount">›</button></div></footer>
+    <footer class="history-panel__footer">
+      <span>Showing {{ filteredBookings.length }} on this page · {{ total }} total</span>
+      <div>
+        <button type="button" aria-label="Previous page" (click)="previousPage()" [disabled]="page === 0">‹</button>
+        <span class="history-panel__page" [attr.aria-label]="'Page ' + (page + 1) + ' of ' + pageCount">{{ page + 1 }} / {{ pageCount }}</span>
+        <button type="button" aria-label="Next page" (click)="nextPage()" [disabled]="page + 1 >= pageCount">›</button>
+      </div>
+    </footer>
   </section>
 
   @if (selectedBooking; as booking) {

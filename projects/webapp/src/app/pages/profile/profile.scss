@@ -100,6 +100,24 @@
   overflow-y: auto;
 }
 
+.profile-dialog--support {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.profile-dialog--support .profile-dialog__heading {
+  flex: none;
+}
+
+.profile-support__body {
+  min-height: 0;
+  margin-right: -8px;
+  padding-right: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .profile-support__items {
   display: grid;
   gap: 9px;

@@ -77,61 +77,6 @@
   min-height: 20px;
 }
 
-.sidebar__upgrade {
-  display: grid;
-  justify-items: start;
-  gap: 7px;
-  margin-bottom: 14px;
-  padding: 13px 12px;
-  border: 1px solid #e3edfb;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #eaf4ff, #f6faff);
-}
-
-.sidebar__upgrade-icon {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 10px;
-  background: #dcecff;
-  color: #1284ff;
-  font-size: 23px;
-}
-
-.sidebar__upgrade strong {
-  color: #1b3551;
-  font-size: 11px;
-}
-
-.sidebar__upgrade p {
-  margin: 0;
-  color: #71839a;
-  font-size: 10px;
-  line-height: 1.45;
-}
-
-.sidebar__upgrade a {
-  display: flex;
-  width: 100%;
-  min-height: 30px;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 2px;
-  padding: 0 9px;
-  border: 1px solid #a9ceff;
-  border-radius: 7px;
-  background: #fff;
-  color: #0875ed;
-  font-size: 9px;
-  font-weight: 650;
-  text-decoration: none;
-}
-
-.sidebar__upgrade a span {
-  font-size: 17px;
-}
-
 .sidebar__profile {
   display: flex;
   width: 100%;

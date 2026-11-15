@@ -1,10 +1,18 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { DayCount, PartnerApiService, PartnerBox, PartnerOverview, WeeklyComparison } from '../../core/services/partner-api.service';
-import { Subscription } from 'rxjs';
+import { forkJoin, Subscription } from 'rxjs';
+import { BoxStatus, DayCount, PartnerApiService, PartnerBox, PartnerOverview, WeeklyComparison } from '../../core/services/partner-api.service';
 import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
+
+const LOCKER_STATUSES: ReadonlyArray<{ label: string; status: BoxStatus; color: string }> = [
+  { label: 'Available', status: 'AVAILABLE', color: '#3fc58d' },
+  { label: 'Booked', status: 'BOOKED', color: '#a57aff' },
+  { label: 'In use', status: 'IN_USE', color: '#1687ff' },
+  { label: 'Maintenance', status: 'MAINTENANCE', color: '#ffb447' },
+  { label: 'Offline', status: 'OFFLINE', color: '#b5c2d0' },
+  { label: 'Deactivated', status: 'DEACTIVATED', color: '#65778b' },
+];
 
 @Component({
   selector: 'app-overview',
@@ -19,36 +27,46 @@ export class Overview implements OnInit, OnDestroy {
   weekly: WeeklyComparison | null = null;
   days: DayCount[] = [];
   private readonly liveSubscription = new Subscription();
+  private loadRequest?: Subscription;
 
-  constructor(private readonly api: PartnerApiService) {}
+  constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
   ngOnInit(): void {
     this.load();
     this.liveSubscription.add(this.api.partnerEvents$.subscribe((event) => {
-      if (event.type === 'reading' || event.type === 'box_status') this.overview = applyPartnerEventToOverview(this.overview, event);
+      if (event.type === 'reading' || event.type === 'box_status') {
+        this.overview = applyPartnerEventToOverview(this.overview, event);
+        this.changeDetector.markForCheck();
+      }
       if (event.type === 'booking_status') this.load();
     }));
   }
 
-  ngOnDestroy(): void { this.liveSubscription.unsubscribe(); }
+  ngOnDestroy(): void {
+    this.loadRequest?.unsubscribe();
+    this.liveSubscription.unsubscribe();
+  }
 
   get boxes(): Array<PartnerBox & { locationName: string }> {
     return this.overview.locations.flatMap((location) => location.boxes.map((box) => ({ ...box, locationName: location.name })));
   }
 
-  get statusCounts(): Array<{ label: string; count: number; tone: string }> {
-    const groups = [
-      { label: 'In use', status: 'IN_USE', tone: 'blue' },
-      { label: 'Booked', status: 'BOOKED', tone: 'purple' },
-      { label: 'Available', status: 'AVAILABLE', tone: 'green' },
-      { label: 'Maintenance', status: 'MAINTENANCE', tone: 'orange' },
-      { label: 'Offline / paused', status: 'OTHER', tone: 'gray' },
-    ];
-    return groups.map((group) => ({
-      label: group.label, tone: group.tone,
-      count: group.status === 'OTHER'
-        ? this.boxes.filter((box) => ['OFFLINE', 'DEACTIVATED'].includes(box.status)).length
-        : this.boxes.filter((box) => box.status === group.status).length,
+  get statusChart() {
+    const boxes = this.boxes;
+    const total = boxes.length;
+    const counts = LOCKER_STATUSES.map((group) => ({
+      ...group,
+      count: boxes.filter((box) => box.status === group.status).length,
     }));
+    const nonEmpty = counts.filter(({ count }) => count > 0);
+    if (nonEmpty.length < 2) return { total, counts, background: nonEmpty[0]?.color ?? '#e9eef5' };
+
+    let counted = 0;
+    const segments = nonEmpty.map(({ count, color }) => {
+      const start = counted * 100 / total;
+      counted += count;
+      return `${color} ${start}% ${counted * 100 / total}%`;
+    });
+    return { total, counts, background: `conic-gradient(${segments.join(', ')})` };
   }
 
   get stats(): Array<{ label: string; value: string; note: string; icon: string; tone: string }> {
@@ -66,18 +84,30 @@ export class Overview implements OnInit, OnDestroy {
   get maxDailyBookings(): number { return Math.max(1, ...this.days.map((day) => day.bookings)); }
 
   load(): void {
+    this.loadRequest?.unsubscribe();
     this.loading = true;
     this.errorMessage = '';
+    this.changeDetector.markForCheck();
     const today = new Date();
     const from = new Date(today);
     from.setDate(today.getDate() - 6);
-    forkJoin({
+    this.loadRequest = forkJoin({
       overview: this.api.overview(),
       weekly: this.api.weeklyComparison(),
       days: this.api.bookingsPerDay(this.asDate(from), this.asDate(today)),
     }).subscribe({
-      next: (result) => { this.overview = result.overview; this.weekly = result.weekly; this.days = result.days; this.loading = false; },
-      error: () => { this.errorMessage = 'Data dashboard belum bisa dimuat dari backend. Periksa koneksi lalu coba lagi.'; this.loading = false; },
+      next: (result) => {
+        this.overview = result.overview;
+        this.weekly = result.weekly;
+        this.days = result.days;
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => {
+        this.errorMessage = 'Could not load dashboard data. Please try again.';
+        this.loading = false;
+        this.changeDetector.markForCheck();
+      },
     });
   }
 

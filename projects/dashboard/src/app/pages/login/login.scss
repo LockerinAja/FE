@@ -1,5 +1,12 @@
 :host { display: block; min-height: 100vh; }
-.login-page { display: grid; min-height: 100vh; place-items: center; padding: 28px; background: radial-gradient(circle at top, #e5f2ff, #f5f8fc 58%, #fff); }
+.login-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 28px;
+  background: linear-gradient(180deg, rgb(236 247 255 / 13%), rgb(255 255 255 / 44%)),
+    #cfe9fb url('/dashboard-login-background.png') center / cover no-repeat;
+}
 .login-card { width: min(100%, 410px); padding: 34px; border: 1px solid #e3ebf5; border-radius: 18px; background: #fff; box-shadow: 0 18px 54px rgb(25 61 101 / 9%); }
 .login-brand { display: flex; justify-content: center; margin: 0 auto 30px; }
 .login-eyebrow { margin: 0 0 7px; color: #1687ff; font-size: 10px; font-weight: 750; letter-spacing: 1.1px; }
@@ -13,5 +20,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .login-error,.login-notice { margin: 0 0 16px; padding: 10px 12px; border-radius: 8px; font-size: 11px; line-height: 1.5; }
 .login-error { color: #a72d38; background: #fff0f1; }
 .login-notice { color: #7a5a12; background: #fff8e7; }
-.login-back { display: block; margin-top: 20px; color: #1687ff; font-size: 11px; text-align: center; text-decoration: none; }
-@media (max-width: 480px) { .login-card { padding: 25px 20px; } }
+@media (max-width: 480px) {
+  .login-page { background-position: 58% center; }
+  .login-card { padding: 25px 20px; }
+}
