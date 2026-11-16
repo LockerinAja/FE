@@ -32,6 +32,12 @@
   position: absolute;
   top: 22px;
   left: 26px;
+  transform: scale(1.45);
+  transform-origin: top left;
+}
+
+.welcome-page__brand-link {
+  display: block;
 }
 
 .welcome-card {
@@ -154,7 +160,7 @@
 .welcome-form input:focus-visible,
 .welcome-button:focus-visible,
 .welcome-card__text-button:focus-visible,
-.welcome-card__back:focus-visible {
+.welcome-page__brand-link:focus-visible {
   outline: 3px solid rgb(37 99 235 / 25%);
   outline-offset: 2px;
 }
@@ -241,8 +247,8 @@
   width: 100%;
 }
 
-.welcome-card__text-button,
-.welcome-card__back {
+.welcome-card__text-button {
+  margin-top: 18px;
   border: 0;
   background: transparent;
   color: #245ee5;
@@ -250,15 +256,6 @@
   font: inherit;
   font-size: 11px;
   text-decoration: none;
-}
-
-.welcome-card__text-button {
-  margin-top: 18px;
-}
-
-.welcome-card__back {
-  margin-top: 16px;
-  color: #61748a;
 }
 
 .welcome-page__footer {

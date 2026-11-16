@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { createClient, SupabaseClient, User } from '@supabase/supabase-js';
+import { createClient, Session, SupabaseClient, User } from '@supabase/supabase-js';
 import { BehaviorSubject, Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -85,13 +85,17 @@ export class AuthService {
     return data;
   }
 
-  /** Ensure every customer request has a Supabase JWT for the backend. */
-  async ensureSession(): Promise<void> {
+  async getSession(): Promise<Session | null> {
     const { data, error } = await withAuthTimeout(() => this.supabase.auth.getSession());
     if (error) throw error;
+    return data.session;
+  }
 
-    if (data.session) {
-      this.currentUserSubject.next(data.session.user);
+  /** Ensure every customer request has a Supabase JWT for the backend. */
+  async ensureSession(): Promise<void> {
+    const session = await this.getSession();
+    if (session) {
+      this.currentUserSubject.next(session.user);
       return;
     }
 
@@ -143,10 +147,7 @@ export class AuthService {
 
   /** Keep an anonymous booking available when the guest signs into an account. */
   async getAnonymousAccessToken(): Promise<string | null> {
-    const { data, error } = await withAuthTimeout(() => this.supabase.auth.getSession());
-    if (error) throw error;
-
-    const session = data.session;
+    const session = await this.getSession();
     return session?.user.is_anonymous ? session.access_token : null;
   }
 

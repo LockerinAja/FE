@@ -1,13 +1,16 @@
 import { Routes } from '@angular/router';
+import { redirectSignedInCustomer } from './core/guards/redirect-signed-in-customer.guard';
 
 export const routes: Routes = [
     {
         path: '',
+        canActivate: [redirectSignedInCustomer],
         loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
         pathMatch: 'full',
     },
     {
         path: 'login',
+        canActivate: [redirectSignedInCustomer],
         loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome),
         data: { login: true },
     },

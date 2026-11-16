@@ -148,13 +148,3 @@
   color: #8390a5;
   font-size: 11px;
 }
-
-@media (max-width: 420px) {
-  .profile-dialog__actions {
-    flex-direction: column-reverse;
-  }
-
-  .profile-dialog__actions app-button {
-    width: 100%;
-  }
-}

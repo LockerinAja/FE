@@ -6,15 +6,17 @@
       </svg>
     </span>
     <h2>{{ title }}</h2>
-    <app-button
-      class="courier-pin-card__share"
-      variant="success"
-      size="extra-small"
-      [ariaLabel]="'Share ' + title.toLowerCase()"
-      (click)="share.emit()"
-    >
-      Share
-    </app-button>
+    @if (showShare) {
+      <app-button
+        class="courier-pin-card__share"
+        variant="success"
+        size="extra-small"
+        [ariaLabel]="'Share ' + title.toLowerCase()"
+        (click)="share.emit()"
+      >
+        Share
+      </app-button>
+    }
   </div>
 
   <div class="courier-pin-card__value-row">

@@ -5,6 +5,15 @@ import { forkJoin, Subscription } from 'rxjs';
 import { BookingStatus, DayCount, PartnerApiService, PartnerBooking, WeeklyComparison } from '../../core/services/partner-api.service';
 
 type BookingStatusFilter = 'ALL' | BookingStatus;
+type BookingChartRange = 'Last 7 Days' | 'Last 30 Days';
+
+interface ChartMonth {
+  key: string;
+  label: string;
+  dayCount: number;
+}
+
+const monthLabel = new Intl.DateTimeFormat('en-GB', { month: 'long', timeZone: 'UTC' });
 
 @Component({
   selector: 'app-bookings',
@@ -16,6 +25,7 @@ export class Bookings implements OnInit, OnDestroy {
   readonly statusOptions: BookingStatusFilter[] = ['ALL', 'BOOKED', 'IN_USE', 'DELIVERED', 'PICKED_UP', 'OVERDUE', 'COMPLETED', 'CANCELLED'];
   bookings: PartnerBooking[] = [];
   days: DayCount[] = [];
+  chartMonths: ChartMonth[] = [];
   weekly: WeeklyComparison | null = null;
   total = 0;
   page = 0;
@@ -26,7 +36,7 @@ export class Bookings implements OnInit, OnDestroy {
 
   searchTerm = '';
   statusFilter: BookingStatusFilter = 'ALL';
-  range: 'Last 7 Days' | 'Last 30 Days' = 'Last 7 Days';
+  range: BookingChartRange = 'Last 7 Days';
   private readonly liveSubscription = new Subscription();
   private loadRequest?: Subscription;
 
@@ -51,7 +61,6 @@ export class Bookings implements OnInit, OnDestroy {
 
   get maxDailyBookings(): number { return Math.max(1, ...this.days.map((day) => day.bookings)); }
   get pageCount(): number { return Math.max(1, Math.ceil(this.total / this.pageSize)); }
-  get averageDuration(): number { return this.weekly?.thisWeek.avgDurationMin ?? 0; }
 
   load(): void {
     this.loadRequest?.unsubscribe();
@@ -72,6 +81,7 @@ export class Bookings implements OnInit, OnDestroy {
         this.total = result.page.total;
         this.weekly = result.weekly;
         this.days = result.days;
+        this.chartMonths = this.range === 'Last 30 Days' ? this.groupMonths(result.days) : [];
         this.loading = false;
         this.changeDetector.markForCheck();
       },
@@ -84,8 +94,7 @@ export class Bookings implements OnInit, OnDestroy {
   }
 
   changeStatus(status: BookingStatusFilter): void { this.statusFilter = status; this.page = 0; this.load(); }
-  changeRange(range: 'Last 7 Days' | 'Last 30 Days'): void { this.range = range; this.load(); }
-  resetFilters(): void { this.searchTerm = ''; this.changeStatus('ALL'); }
+  changeRange(range: BookingChartRange): void { this.range = range; this.load(); }
   previousPage(): void { if (this.page > 0) { this.page--; this.load(); } }
   nextPage(): void { if (this.page + 1 < this.pageCount) { this.page++; this.load(); } }
 
@@ -101,6 +110,20 @@ export class Bookings implements OnInit, OnDestroy {
 
   dayLabel(date: string): string {
     return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' }).format(new Date(`${date}T12:00:00`));
+  }
+
+  private groupMonths(days: DayCount[]): ChartMonth[] {
+    const months: ChartMonth[] = [];
+    for (const { date } of days) {
+      const key = date.slice(0, 7);
+      const previous = months.at(-1);
+      if (previous?.key === key) {
+        previous.dayCount++;
+      } else {
+        months.push({ key, label: monthLabel.format(new Date(date)), dayCount: 1 });
+      }
+    }
+    return months;
   }
 
   private asDate(date: Date): string {

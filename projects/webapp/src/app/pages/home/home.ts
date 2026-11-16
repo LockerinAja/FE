@@ -7,11 +7,12 @@ import { getLocationPhoto } from '../../core/location-photo';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Button } from '../../components/button/button';
+import { LoadingOverlay } from '../../components/loading-overlay/loading-overlay';
 import { BookingMode, LocationDto } from 'shared';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, FormsModule],
+  imports: [Button, FormsModule, LoadingOverlay],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -102,8 +103,7 @@ export class Home implements OnInit {
         mode,
         durationMin,
       }));
-      this.saveLockerPin(response.booking.id, response.pin);
-      await this.router.navigate(['/booking', response.booking.id]);
+      await this.router.navigate(['/booking', response.booking.id], { info: { ...response } });
     } catch (error) {
       console.error('Failed to create booking:', error);
       this.formMessage.set(this.apiErrorMessage(error, true));
@@ -118,18 +118,6 @@ export class Home implements OnInit {
     if (hours && mins) return `${hours} hr ${mins} min`;
     if (hours) return `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
     return `${mins} min`;
-  }
-
-  private saveLockerPin(bookingId: string, pin: string): void {
-    try {
-      sessionStorage.setItem(this.pinStorageKey(bookingId), pin);
-    } catch (error) {
-      console.warn('Could not keep the locker PIN for this browser session:', error);
-    }
-  }
-
-  private pinStorageKey(bookingId: string): string {
-    return `chillpod:locker-pin:${bookingId}`;
   }
 
   private apiErrorMessage(error: unknown, creatingBooking = false): string {

@@ -1,5 +1,7 @@
+import { Location } from '@angular/common';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { of, Subject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiStreamEvent, BookingDto, StreamStatus } from 'shared';
@@ -15,6 +17,7 @@ describe('Booking', () => {
   let userEvents: Subject<ApiStreamEvent>;
   let boxEvents: Subject<ApiStreamEvent>;
   let cancelBooking: ReturnType<typeof vi.fn>;
+  let generateDeliveryPin: ReturnType<typeof vi.fn>;
   let turnOffCooler: ReturnType<typeof vi.fn>;
   let boxStream: ReturnType<typeof vi.fn>;
 
@@ -27,6 +30,7 @@ describe('Booking', () => {
       return of(backendBooking);
     });
     turnOffCooler = vi.fn(() => of({ commandId: 'cooler-a' }));
+    generateDeliveryPin = vi.fn(() => of({ pin: '9876543210' }));
     boxStream = vi.fn((_id: string, onStatus: (status: StreamStatus) => void) => {
       onStatus('connected');
       return boxEvents;
@@ -34,11 +38,12 @@ describe('Booking', () => {
     await TestBed.configureTestingModule({
       imports: [Booking],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'booking/:id', component: Booking }, { path: 'booking', component: Booking }]),
         { provide: ApiService, useValue: {
           getMyBookings: () => of(backendBooking ? [backendBooking] : []),
-          getBooking: () => of(backendBooking),
+          getBooking: (id: string) => of(backendBooking?.id === id ? backendBooking : null),
           cancelBooking,
+          generateDeliveryPin,
           turnOffCooler,
         } },
         { provide: AuthService, useValue: { ensureSession: () => Promise.resolve() } },
@@ -52,11 +57,54 @@ describe('Booking', () => {
     expect(TestBed.createComponent(Booking).componentInstance).toBeTruthy();
   });
 
+  it('shows freshly issued PINs with the allowed actions and discards them on revisit', async () => {
+    const lockerPin = '0123456789';
+    const courierPin = '9876543210';
+    backendBooking = sampleBooking(-15, 15);
+    const harness = await RouterTestingHarness.create();
+    const router = TestBed.inject(Router);
+    const issued = { booking: backendBooking, pin: lockerPin };
+    await router.navigate(['/booking', 'booking-a'], { info: issued });
+    harness.detectChanges();
+    const view = harness.routeNativeElement!;
+
+    expect(view.textContent).toContain(lockerPin);
+    expect(view.querySelector('[aria-label="Copy locker pin"]')).not.toBeNull();
+    expect(view.querySelector('[aria-label="Share locker pin"]')).toBeNull();
+    expect(issued.pin).toBe('');
+    expect(TestBed.inject(Location).getState()).not.toHaveProperty('pin');
+
+    const buttons = [...view.querySelectorAll('button')];
+    buttons.find((element) => element.textContent?.trim() === 'Generate Courier PIN')!.click();
+    harness.detectChanges();
+    expect(generateDeliveryPin).toHaveBeenCalledExactlyOnceWith('booking-a');
+    expect(view.textContent).toContain(courierPin);
+    expect(view.querySelector('[aria-label="Copy courier pin"]')).not.toBeNull();
+    expect(view.querySelector('[aria-label="Share courier pin"]')).not.toBeNull();
+    expect(sessionStorage.getItem('chillpod:courier-pin:booking-a')).toBeNull();
+
+    userEvents.next({ type: 'booking_status', data: { bookingId: 'booking-a', status: 'IN_USE' } });
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    expect(view.textContent).toContain(lockerPin);
+    expect(view.textContent).toContain(courierPin);
+
+    await harness.navigateByUrl('/booking');
+    const reopened = await harness.navigateByUrl('/booking/booking-a', Booking);
+    expect(reopened.customerPin).toBeNull();
+    expect(reopened.courierPin).toBeNull();
+    expect(harness.routeNativeElement?.textContent).not.toContain(lockerPin);
+    expect(harness.routeNativeElement?.textContent).not.toContain(courierPin);
+  });
+
   it('offers booking guidance when there is no reservation and removes it once a booking exists', async () => {
     fixture = TestBed.createComponent(Booking);
     fixture.detectChanges();
+    const overlay = () => fixture.nativeElement.querySelector('app-loading-overlay');
+    expect(overlay()?.textContent).toContain('Loading booking details');
     expect(button('Need Help?')).toBeUndefined();
     await render();
+    expect(overlay()).toBeNull();
 
     button('Need Help?')!.click();
     fixture.detectChanges();
@@ -66,6 +114,8 @@ describe('Booking', () => {
 
     backendBooking = sampleBooking(30, 60);
     userEvents.next({ type: 'booking_status', data: { bookingId: 'booking-a', status: 'BOOKED' } });
+    fixture.detectChanges();
+    expect(overlay()).toBeNull();
     await render();
     expect(fixture.componentInstance.bookingData?.id).toBe('booking-a');
     expect(button('Need Help?')).toBeUndefined();

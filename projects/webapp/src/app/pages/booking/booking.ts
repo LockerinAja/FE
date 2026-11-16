@@ -1,22 +1,24 @@
 import { ChangeDetectorRef, Component, DestroyRef, inject, OnDestroy, OnInit } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
-import { firstValueFrom, from, map, Observable, of, Subscription, switchMap, timeout, timer } from 'rxjs';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { finalize, from, map, Observable, of, Subscription, switchMap, timeout, timer } from 'rxjs';
 import { getLocationPhoto } from '../../core/location-photo';
 import { BookingSummary, BookingSummaryData } from '../../components/booking-summary/booking-summary';
 import { Button } from '../../components/button/button';
 import { CourierPinCard } from '../../components/courier-pin-card/courier-pin-card';
+import { LoadingOverlay } from '../../components/loading-overlay/loading-overlay';
 import { ApiService, CommandResponse } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CustomerLiveService } from '../../core/services/customer-live.service';
-import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, ReadingEvent, StreamStatus, waitForCommand } from 'shared';
+import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, CreateBookingResponse, ReadingEvent, StreamStatus, waitForCommand } from 'shared';
 
 @Component({
   selector: 'app-booking',
-  imports: [RouterLink, BookingSummary, Button, CourierPinCard],
+  imports: [RouterLink, BookingSummary, Button, CourierPinCard, LoadingOverlay],
   templateUrl: './booking.html',
   styleUrl: './booking.scss',
+  host: { '(window:pagehide)': 'clearIssuedPins()' },
 })
 export class Booking implements OnInit, OnDestroy {
   helpOpen = false;
@@ -43,17 +45,31 @@ export class Booking implements OnInit, OnDestroy {
   private streamBoxId?: string;
   private bookingRequest?: Subscription;
   private actionRequest?: Subscription;
+  private deliveryPinRequest?: Subscription;
 
   constructor(
     private apiService: ApiService,
     private authService: AuthService,
     private changeDetector: ChangeDetectorRef,
     private route: ActivatedRoute,
-  ) {}
+    router: Router,
+  ) {
+    const issued = router.currentNavigation()?.extras.info as CreateBookingResponse | undefined;
+    if (issued?.pin && issued.booking?.id === this.route.snapshot.paramMap.get('id')) {
+      this.setBooking(issued.booking);
+      this.customerPin = issued.pin;
+      // The router retains the last successful navigation, so consume the PIN in place.
+      issued.pin = '';
+      this.isLoading = false;
+    }
+  }
 
   ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      if (this.bookingData?.id === params.get('id')) return;
+
       this.actionRequest?.unsubscribe();
+      this.clearIssuedPins();
       this.actionMessage = '';
       this.actionPending = false;
       this.confirmCancellation = false;
@@ -71,7 +87,7 @@ export class Booking implements OnInit, OnDestroy {
         this.setBooking({ ...booking, status: change.status });
         this.loadBooking(false);
       } else if (!this.route.snapshot.paramMap.has('id') && this.noBooking) {
-        this.loadBooking();
+        this.loadBooking(false);
       }
     });
     this.live.status$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((status) => {
@@ -90,6 +106,7 @@ export class Booking implements OnInit, OnDestroy {
     this.bookingRequest?.unsubscribe();
     this.actionRequest?.unsubscribe();
     this.boxStream?.unsubscribe();
+    this.clearIssuedPins();
   }
 
   get isCurrentBooking(): boolean {
@@ -169,25 +186,33 @@ export class Booking implements OnInit, OnDestroy {
     });
   }
 
-  async generateDeliveryPin(): Promise<void> {
+  generateDeliveryPin(): void {
     if (!this.bookingData || !this.isCurrentBooking || this.isGeneratingDeliveryPin || this.actionPending) return;
     const { id } = this.bookingData;
 
     this.isGeneratingDeliveryPin = true;
     this.actionMessage = '';
-    try {
-      const response = await firstValueFrom(this.apiService.generateDeliveryPin(id));
-      if (id !== this.bookingData?.id || !this.isCurrentBooking) return;
-      this.courierPin = response.pin;
-      this.saveSessionPin(`chillpod:courier-pin:${id}`, response.pin);
-      this.actionMessage = 'Courier PIN generated successfully.';
-    } catch (error) {
-      console.error('Failed to generate delivery PIN:', error);
-      this.actionMessage = 'Could not generate a Courier PIN. Please try again.';
-    } finally {
-      this.isGeneratingDeliveryPin = false;
-      this.changeDetector.markForCheck();
-    }
+    this.deliveryPinRequest = this.apiService.generateDeliveryPin(id).pipe(
+      timeout(20_000),
+      finalize(() => {
+        this.isGeneratingDeliveryPin = false;
+        this.changeDetector.markForCheck();
+      }),
+    ).subscribe({
+      next: ({ pin }) => {
+        if (id !== this.bookingData?.id || !this.isCurrentBooking) return;
+        this.courierPin = pin;
+        this.actionMessage = 'Courier PIN generated successfully.';
+      },
+      error: () => {
+        this.actionMessage = 'Could not generate a Courier PIN. Please try again.';
+      },
+    });
+  }
+
+  clearIssuedPins(): void {
+    this.deliveryPinRequest?.unsubscribe();
+    this.customerPin = this.courierPin = null;
   }
 
   async copyPin(pin: string, label: string): Promise<void> {
@@ -203,13 +228,13 @@ export class Booking implements OnInit, OnDestroy {
     }
   }
 
-  async sharePin(pin: string, label: string): Promise<void> {
+  async shareCourierPin(pin: string): Promise<void> {
     if (!pin) return;
 
     if (navigator.share) {
       try {
-        await navigator.share({ title: `ChillPod ${label} PIN`, text: `${label} PIN: ${pin}` });
-        this.actionMessage = `${label} PIN shared.`;
+        await navigator.share({ title: 'ChillPod Courier PIN', text: `Courier PIN: ${pin}` });
+        this.actionMessage = 'Courier PIN shared.';
         this.changeDetector.markForCheck();
         return;
       } catch (error) {
@@ -217,7 +242,7 @@ export class Booking implements OnInit, OnDestroy {
       }
     }
 
-    await this.copyPin(pin, label);
+    await this.copyPin(pin, 'Courier');
   }
 
   openLocker(): void {
@@ -295,10 +320,11 @@ export class Booking implements OnInit, OnDestroy {
   }
 
   private setBooking(booking: BookingDto): void {
+    if (this.bookingData?.id !== booking.id || booking.status === 'CANCELLED' || booking.status === 'COMPLETED') {
+      this.clearIssuedPins();
+    }
     this.helpOpen = false;
     this.bookingData = booking;
-    this.customerPin = this.readSessionPin(`chillpod:locker-pin:${booking.id}`);
-    this.courierPin = this.readSessionPin(`chillpod:courier-pin:${booking.id}`);
     this.booking = {
       status: this.formatBookingStatus(booking.status),
       locationName: booking.locationName,
@@ -349,21 +375,5 @@ export class Booking implements OnInit, OnDestroy {
       minute: '2-digit',
       hour12: true,
     }).format(new Date(isoString));
-  }
-
-  private readSessionPin(key: string): string | null {
-    try {
-      return sessionStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  }
-
-  private saveSessionPin(key: string, pin: string): void {
-    try {
-      sessionStorage.setItem(key, pin);
-    } catch (error) {
-      console.warn('Could not keep the PIN for this browser session:', error);
-    }
   }
 }

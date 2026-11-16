@@ -8,4 +8,14 @@ import { BrandLogo } from 'shared';
   templateUrl: './welcome.html',
   styleUrl: './welcome.scss',
 })
-export class Welcome {}
+export class Welcome {
+  dismissOnBackdropClick(event: MouseEvent, dialog: HTMLDialogElement): void {
+    if (event.target !== dialog) return;
+
+    const { left, top, right, bottom } = dialog.getBoundingClientRect();
+    const { clientX, clientY } = event;
+    if (clientX < left || clientX >= right || clientY < top || clientY >= bottom) {
+      dialog.close();
+    }
+  }
+}

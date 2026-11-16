@@ -8,7 +8,7 @@ import { PartnerApiService } from '../../core/services/partner-api.service';
 import { PartnerAuthService } from '../../core/services/partner-auth.service';
 
 describe('Partner dashboard navigation', () => {
-  it('shows the API-backed pages and redirects the old Earnings and Support links', async () => {
+  it('shows two tabs and redirects old routes to the matching tab', async () => {
     const week = { bookings: 0, avgDurationMin: 0 };
     TestBed.configureTestingModule({
       providers: [
@@ -27,15 +27,22 @@ describe('Partner dashboard navigation', () => {
       ],
     });
 
-    const harness = await RouterTestingHarness.create('/dashboard/earnings');
+    const harness = await RouterTestingHarness.create('/dashboard');
     const router = TestBed.inject(Router);
-    expect(router.url).toBe('/dashboard/bookings');
+    expect(router.url).toBe('/dashboard/lockers');
 
-    await harness.navigateByUrl('/dashboard/support');
-    expect(router.url).toBe('/dashboard/overview');
     const view = harness.routeNativeElement!;
     const links = [...view.querySelectorAll('.sidebar__nav a')].map((link) => link.textContent?.trim());
-    expect(links).toEqual(['Overview', 'My Lockers', 'Bookings', 'Locations']);
-    expect(view.textContent).not.toContain('Need more lockers?');
+    expect(links).toEqual(['My Lockers', 'Bookings']);
+    expect(view.querySelector('.sidebar__nav [aria-current="page"]')?.textContent?.trim()).toBe('My Lockers');
+
+    for (const path of ['overview', 'locations', 'support']) {
+      await harness.navigateByUrl(`/dashboard/${path}`);
+      expect(router.url).toBe('/dashboard/lockers');
+    }
+
+    await harness.navigateByUrl('/dashboard/earnings');
+    expect(router.url).toBe('/dashboard/bookings');
+    expect(view.querySelector('.sidebar__nav [aria-current="page"]')?.textContent?.trim()).toBe('Bookings');
   });
 });

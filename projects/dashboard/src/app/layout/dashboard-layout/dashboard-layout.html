@@ -1,80 +1,76 @@
-<div class="dashboard-shell">
+<div class="dashboard-shell" [class.dashboard-shell--resizing]="resizeDrag" (keydown.escape)="closeOverlays()">
   @if (mobileMenuOpen) {
     <button class="sidebar-scrim" type="button" aria-label="Close navigation" (click)="closeOverlays()"></button>
   }
 
-  <aside class="sidebar" [class.sidebar--open]="mobileMenuOpen">
-    <a class="sidebar__brand" routerLink="/dashboard/overview" (click)="closeOverlays()">
-      <app-brand-logo [showCaption]="true" />
-    </a>
+  <aside #sidebar id="partner-sidebar" class="sidebar" [class.sidebar--open]="mobileMenuOpen" [class.sidebar--collapsed]="sidebarWidth() === 0" [class.sidebar--resizable]="canResizeSidebar" [style.--sidebar-width.px]="sidebarWidth()" [style.--sidebar-max-width.px]="sidebarMaxWidth()">
+    <div class="sidebar__clip">
+      <div #sidebarBody class="sidebar__body">
+        <a class="sidebar__brand" routerLink="/dashboard/lockers" (click)="closeOverlays()">
+          <app-brand-logo />
+          <span>Partner’s Dashboard</span>
+        </a>
 
-    <p class="sidebar__section-label">PARTNER DASHBOARD</p>
-    <nav class="sidebar__nav" aria-label="Partner dashboard">
-      <a routerLink="/dashboard/overview" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.8 9.2 10 3l7.2 6.2v7.5h-5v-5H7.8v5h-5z" /></svg>
-        <span>Overview</span>
-      </a>
-      <a routerLink="/dashboard/lockers" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h14v13H3zM7.7 3.5v13m4.6-13v13M3 9.9h14" /><circle cx="5.5" cy="6.7" r=".45" /><circle cx="10" cy="13" r=".45" /></svg>
-        <span>My Lockers</span>
-      </a>
-      <a routerLink="/dashboard/bookings" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="1.5" /><path d="M6.5 2.8v3.4m7-3.4v3.4M3 8.4h14m-10.5 3h2m2.5 0h2m-6.5 2.8h2" /></svg>
-        <span>Bookings</span>
-      </a>
-      <a routerLink="/dashboard/locations" routerLinkActive="sidebar__link--active" (click)="closeOverlays()">
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16.5 8.2c0 4.3-6.5 9-6.5 9s-6.5-4.7-6.5-9a6.5 6.5 0 1 1 13 0Z" /><circle cx="10" cy="8.2" r="2.1" /></svg>
-        <span>Locations</span>
-      </a>
-    </nav>
+        <nav class="sidebar__nav" aria-label="Partner dashboard">
+          <a routerLink="/dashboard/lockers" routerLinkActive="sidebar__link--active" ariaCurrentWhenActive="page" (click)="closeOverlays()">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.4 7.2 4.1v7L10 17.6l-7.2-4.1v-7Zm-7.2 4.1 7.2 4.1 7.2-4.1M10 10.6v7" /></svg>
+            <span>My Lockers</span>
+          </a>
+          <a routerLink="/dashboard/bookings" routerLinkActive="sidebar__link--active" ariaCurrentWhenActive="page" (click)="closeOverlays()">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="1.5" /><path d="M6.5 2.8v3.4m7-3.4v3.4M3 8.4h14m-10.5 3h2m2.5 0h2m-6.5 2.8h2" /></svg>
+            <span>Bookings</span>
+          </a>
+        </nav>
 
-    <div class="sidebar__spacer"></div>
-    <button class="sidebar__profile" type="button" (click)="accountOpen = !accountOpen">
-      <app-avatar [name]="userEmail" size="small" />
-      <span><strong>{{ userEmail }}</strong><small>Partner account</small></span>
-      <span class="sidebar__dots" aria-hidden="true">•••</span>
-    </button>
+        <div class="sidebar__account">
+          @if (accountOpen) {
+            <div class="sidebar__account-popover">
+              <app-button class="sidebar__logout" variant="danger" size="small" [fullWidth]="true" (click)="signOut()">
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M8 3.5H4.5v13H8M11 6l4 4-4 4m4-4H7" />
+                </svg>
+                <span>Log Out</span>
+              </app-button>
+            </div>
+          }
+          <button #sidebarProfile class="sidebar__profile" type="button" [title]="userEmail" [attr.aria-expanded]="accountOpen" (click)="accountOpen = !accountOpen">
+            <app-avatar [name]="userEmail" size="small" />
+            <span>{{ userEmail }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @if (canResizeSidebar) {
+      <div
+        class="sidebar__resize-handle"
+        role="separator"
+        tabindex="0"
+        aria-label="Resize sidebar"
+        aria-orientation="vertical"
+        aria-controls="partner-sidebar"
+        aria-valuemin="0"
+        [attr.aria-valuemax]="sidebarMaxWidth()"
+        [attr.aria-valuenow]="currentSidebarWidth"
+        (pointerdown)="startSidebarResize($event, sidebar)"
+        (pointermove)="moveSidebarResize($event)"
+        (lostpointercapture)="stopSidebarResize($event)"
+        (keydown)="resizeSidebarWithKey($event)"
+      ></div>
+    }
   </aside>
 
-  <main class="dashboard-main">
+  <div class="dashboard-main">
     <header class="topbar">
-      <button class="topbar__menu" type="button" aria-label="Open navigation" (click)="mobileMenuOpen = true">
+      <button class="topbar__menu" type="button" aria-label="Open navigation" aria-controls="partner-sidebar" [attr.aria-expanded]="mobileMenuOpen" (click)="mobileMenuOpen = true">
         <span></span><span></span><span></span>
       </button>
-      <div class="topbar__brand"><app-brand-logo [compact]="true" /></div>
-      <div class="topbar__context">
-        <span>Partner Dashboard</span>
-        <strong>{{ locationName }}</strong>
-      </div>
-      <div class="topbar__actions">
-        <span class="topbar__live" [class.topbar__live--connected]="streamStatus() === 'connected'" [class.topbar__live--disconnected]="streamStatus() === 'disconnected'">
-          <i></i>{{ streamStatus() === 'connected' ? 'Live updates connected' : streamStatus() === 'connecting' ? 'Connecting live updates…' : 'Live updates offline' }}
-        </span>
-        <button
-          class="topbar__account"
-          type="button"
-          [attr.aria-expanded]="accountOpen"
-          (click)="accountOpen = !accountOpen"
-        >
-          <app-avatar [name]="userEmail" size="small" />
-          <span>{{ userEmail }}</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" /></svg>
-        </button>
-        @if (accountOpen) {
-          <div class="topbar__popover topbar__popover--account">
-            <strong>{{ userEmail }}</strong>
-            <span>Partner account</span>
-            <a routerLink="/dashboard/locations" (click)="closeOverlays()">Locations</a>
-            <button type="button" (click)="signOut()">Sign out</button>
-          </div>
-        }
-        <span class="topbar__date">
-          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="1.5" /><path d="M6.5 2.8v3.4m7-3.4v3.4M3 8.4h14" /></svg>
-          {{ today }}
-        </span>
-      </div>
+      <app-brand-logo [compact]="true" />
     </header>
-    <section class="dashboard-content">
+    <div class="dashboard-content">
+      @if (streamStatus() === 'disconnected') {
+        <p class="live-notice" role="status">Live updates offline. Displayed data may be out of date.</p>
+      }
       @if (notice(); as message) {
         <aside class="live-notice">
           <span role="status">{{ message }}</span>
@@ -82,6 +78,6 @@
         </aside>
       }
       <router-outlet />
-    </section>
-  </main>
+    </div>
+  </div>
 </div>

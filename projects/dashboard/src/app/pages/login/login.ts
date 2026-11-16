@@ -41,7 +41,7 @@ export class PartnerLogin implements OnInit {
       if (!(await this.auth.getAccessToken())) return;
       const me = await firstValueFrom(this.api.me());
       if (!this.isSubmitting() && me.role.toUpperCase() === 'PARTNER') {
-        await this.router.navigateByUrl('/dashboard/overview');
+        await this.router.navigateByUrl('/dashboard');
       }
     } catch {
       // Keep the sign-in form available if an old or expired session cannot be verified.
@@ -65,7 +65,7 @@ export class PartnerLogin implements OnInit {
         this.errorMessage.set('Signed in successfully. This account needs Partner access to open the dashboard.');
         return;
       }
-      await this.router.navigateByUrl('/dashboard/overview');
+      await this.router.navigateByUrl('/dashboard');
     } catch (error) {
       if (error instanceof TimeoutError || (error instanceof DOMException && error.name === 'TimeoutError')) {
         this.errorMessage.set('Sign-in timed out. Check your connection and try again.');

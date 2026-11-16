@@ -1,5 +1,11 @@
 <main class="welcome-page">
-  <header class="welcome-page__brand"><app-brand-logo [compact]="true" /></header>
+  <header class="welcome-page__brand">
+    @if (isLoginPage) {
+      <a class="welcome-page__brand-link" routerLink="/" aria-label="ChillPod welcome page"><app-brand-logo /></a>
+    } @else {
+      <app-brand-logo />
+    }
+  </header>
 
   <section class="welcome-card" aria-labelledby="welcome-title">
     <app-brand-logo />
@@ -65,7 +71,6 @@
           }
         </a>
       }
-      <a class="welcome-card__back" routerLink="/">Back to welcome</a>
     } @else {
       <h1 id="welcome-title">Your Food, Kept <span>Perfect.</span></h1>
       <p class="welcome-card__intro">A secure place for your food, drinks, and everyday essentials.</p>

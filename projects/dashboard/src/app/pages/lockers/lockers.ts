@@ -1,17 +1,16 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 import { forkJoin, Observable, of, Subscription, switchMap } from 'rxjs';
 import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, CommandOutcome, waitForCommand } from 'shared';
 import { AcceptedCommand, AcceptedCommands, PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent } from '../../core/services/partner-api.service';
 import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
 
-type LockerAction = 'unlock' | 'reset' | 'deactivate' | 'activate' | 'maintenance' | 'cooler-off' | 'deactivate-all';
+type LockerAction = 'unlock' | 'reset' | 'deactivate' | 'activate' | 'maintenance-on' | 'maintenance-off' | 'cooler-off' | 'deactivate-all';
 type LockerStatusFilter = 'ALL' | PartnerBox['status'];
 
 @Component({
   selector: 'app-lockers',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './lockers.html',
   styleUrl: './lockers.scss',
 })
@@ -19,7 +18,7 @@ export class Lockers implements OnInit, OnDestroy {
   overview: PartnerOverview = { locations: [] };
   selectedLocationId = '';
   selectedLocker: PartnerBox | null = null;
-  readonly statusOptions: LockerStatusFilter[] = ['ALL', 'AVAILABLE', 'BOOKED', 'IN_USE', 'OFFLINE', 'DEACTIVATED', 'MAINTENANCE'];
+  readonly lockerStatuses: PartnerBox['status'][] = ['AVAILABLE', 'BOOKED', 'IN_USE', 'OFFLINE', 'MAINTENANCE', 'DEACTIVATED'];
   selectedStatus: LockerStatusFilter = 'ALL';
   searchTerm = '';
   loading = true;
@@ -62,6 +61,12 @@ export class Lockers implements OnInit, OnDestroy {
 
   get lockers(): PartnerBox[] { return this.selectedLocation?.boxes ?? []; }
 
+  get statusCounts(): Record<PartnerBox['status'], number> {
+    const counts = { AVAILABLE: 0, BOOKED: 0, IN_USE: 0, OFFLINE: 0, MAINTENANCE: 0, DEACTIVATED: 0 };
+    for (const locker of this.lockers) counts[locker.status]++;
+    return counts;
+  }
+
   get filteredLockers(): PartnerBox[] {
     const query = this.searchTerm.trim().toLowerCase();
     return this.lockers.filter((locker) => {
@@ -94,6 +99,8 @@ export class Lockers implements OnInit, OnDestroy {
 
   chooseLocation(locationId: string): void {
     this.selectedLocationId = locationId;
+    this.selectedStatus = 'ALL';
+    this.searchTerm = '';
     this.setSelectedLocker(this.lockers[0] ?? null);
   }
 
@@ -138,7 +145,8 @@ export class Lockers implements OnInit, OnDestroy {
       case 'reset': return 'Reset locker';
       case 'deactivate': return 'Deactivate locker';
       case 'activate': return 'Activate locker';
-      case 'maintenance': return this.selectedLocker?.status === 'MAINTENANCE' ? 'Clear maintenance' : 'Set maintenance';
+      case 'maintenance-on': return 'Set maintenance';
+      case 'maintenance-off': return 'Clear maintenance';
       case 'cooler-off': return 'Turn cooler off';
       case 'deactivate-all': return 'Deactivate all lockers';
       default: return '';
@@ -158,7 +166,7 @@ export class Lockers implements OnInit, OnDestroy {
     else if (action === 'reset') request = this.api.reset(locker!.id);
     else if (action === 'deactivate') request = this.api.deactivate(locker!.id);
     else if (action === 'activate') request = this.api.activate(locker!.id);
-    else if (action === 'maintenance') request = this.api.setMaintenance(locker!.id, locker!.status !== 'MAINTENANCE');
+    else if (action === 'maintenance-on' || action === 'maintenance-off') request = this.api.setMaintenance(locker!.id, action === 'maintenance-on');
     else request = this.api.coolerOff(locker!.id);
 
     this.commandPending = true;
@@ -221,8 +229,8 @@ export class Lockers implements OnInit, OnDestroy {
     return reading?.temperatureC == null ? emptyLabel : `${reading.temperatureC}°C`;
   }
 
-  humidityLabel(reading: ReadingEvent | null): string {
-    return reading?.humidityPct == null ? 'No reading' : `${reading.humidityPct}%`;
+  humidityLabel(reading: ReadingEvent | null, emptyLabel = 'No reading'): string {
+    return reading?.humidityPct == null ? emptyLabel : `${reading.humidityPct}%`;
   }
 
   private actionLabelFor(action: LockerAction): string {
@@ -232,7 +240,8 @@ export class Lockers implements OnInit, OnDestroy {
   private actionLabelText(action: LockerAction): string {
     const labels: Record<LockerAction, string> = {
       unlock: 'Unlock', reset: 'Reset', deactivate: 'Deactivate', activate: 'Activate',
-      maintenance: 'Maintenance', 'cooler-off': 'Cooler off', 'deactivate-all': 'Bulk deactivation',
+      'maintenance-on': 'Set maintenance', 'maintenance-off': 'Clear maintenance',
+      'cooler-off': 'Cooler off', 'deactivate-all': 'Bulk deactivation',
     };
     return labels[action];
   }

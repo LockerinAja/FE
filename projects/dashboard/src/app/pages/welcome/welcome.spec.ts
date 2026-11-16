@@ -22,7 +22,23 @@ describe('Dashboard welcome', () => {
     partnerButton.click();
     expect(openDialog).toHaveBeenCalledOnce();
     expect(dialog.querySelector('p')?.textContent).toBe('Contact ChillPod to request a Partner account for your location.');
-    expect(dialog.querySelector('form')?.getAttribute('method')).toBe('dialog');
+    expect(dialog.querySelector('button')).toBeNull();
     expect(view.querySelector('.welcome-page__brand .brand--compact')).toBeNull();
+  });
+
+  it('dismisses the dialog only when the user clicks outside its bounds', () => {
+    TestBed.configureTestingModule({ imports: [Welcome], providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(Welcome);
+    fixture.detectChanges();
+    const dialog = (fixture.nativeElement as HTMLElement).querySelector('dialog')!;
+    const closeDialog = vi.fn();
+    dialog.close = closeDialog;
+    vi.spyOn(dialog, 'getBoundingClientRect').mockReturnValue(new DOMRect(25, 25, 250, 100));
+
+    dialog.dispatchEvent(new MouseEvent('click', { clientX: 30, clientY: 30 }));
+    expect(closeDialog).not.toHaveBeenCalled();
+
+    dialog.dispatchEvent(new MouseEvent('click', { clientX: 15, clientY: 30 }));
+    expect(closeDialog).toHaveBeenCalledOnce();
   });
 });

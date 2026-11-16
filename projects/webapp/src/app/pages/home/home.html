@@ -7,7 +7,7 @@
   </header>
 
   @if (isLoading()) {
-    <p class="home-page__state" role="status">Checking your bookings…</p>
+    <app-loading-overlay label="Checking your bookings…" />
   } @else if (loadError()) {
     <div class="home-page__error" role="alert">
       <p>{{ loadError() }}</p>

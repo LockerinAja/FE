@@ -15,12 +15,9 @@
     </div>
   </section>
 
-  <dialog #partnerDialog class="partner-dialog" aria-labelledby="partner-dialog-title" aria-describedby="partner-dialog-description">
+  <dialog #partnerDialog class="partner-dialog" aria-labelledby="partner-dialog-title" aria-describedby="partner-dialog-description" (click)="dismissOnBackdropClick($event, partnerDialog)">
     <h2 id="partner-dialog-title">Become our partner</h2>
     <p id="partner-dialog-description">Contact ChillPod to request a Partner account for your location.</p>
-    <form method="dialog">
-      <button class="welcome-button welcome-button--primary" type="submit">Close</button>
-    </form>
   </dialog>
 
   <footer class="welcome-page__footer">ChillPod · Smart locker solutions</footer>

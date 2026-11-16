@@ -17,7 +17,7 @@
   </div>
 
   @if (isLoading) {
-    <p class="booking-page__message" role="status">Loading booking details…</p>
+    <app-loading-overlay label="Loading booking details…" />
   } @else if (loadError) {
     <p class="booking-page__message booking-page__message--error" role="alert">{{ loadError }}</p>
     <a class="booking-page__book-link" routerLink="/home">Book a locker</a>
@@ -63,22 +63,22 @@
     @if (customerPin; as pin) {
       <app-courier-pin-card
         title="Locker PIN"
-        note="Use this PIN to access your locker. Keep it private."
+        note="Copy this PIN before leaving. Use it to access your locker and keep it private."
         [pin]="pin"
         (copy)="copyPin(pin, 'Locker')"
-        (share)="sharePin(pin, 'Locker')"
       />
     } @else {
-      <p class="booking-page__pin-unavailable">The Locker PIN was only returned when this booking was created, and it is not saved in this browser session.</p>
+      <p class="booking-page__pin-unavailable">The Locker PIN is shown once when you book.</p>
     }
 
     @if (courierPin; as pin) {
       <app-courier-pin-card
         title="Courier PIN"
-        note="Send this separate PIN to the delivery driver."
+        note="Copy or share this PIN with your delivery driver before leaving."
         [pin]="pin"
+        [showShare]="true"
         (copy)="copyPin(pin, 'Courier')"
-        (share)="sharePin(pin, 'Courier')"
+        (share)="shareCourierPin(pin)"
       />
     } @else {
       <app-button

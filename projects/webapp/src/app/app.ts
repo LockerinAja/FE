@@ -21,6 +21,7 @@ export class App {
   private readonly live = inject(CustomerLiveService);
 
   constructor() {
+    this.removeLegacyPins();
     this.updateHeader(this.router.url);
     this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
       .subscribe((event) => {
@@ -42,6 +43,19 @@ export class App {
         this.notice.set('');
       });
     });
+  }
+
+  private removeLegacyPins(): void {
+    try {
+      for (let index = sessionStorage.length - 1; index >= 0; index--) {
+        const key = sessionStorage.key(index);
+        if (key?.startsWith('chillpod:locker-pin:') || key?.startsWith('chillpod:courier-pin:')) {
+          sessionStorage.removeItem(key);
+        }
+      }
+    } catch {
+      // Storage can be disabled by the browser.
+    }
   }
 
   private updateHeader(url: string): void {

@@ -1,19 +1,37 @@
 <main class="bookings-page">
-  <header class="page-heading"><div><p class="page-heading__eyebrow">Bookings</p><h1>Partner bookings</h1><p class="page-heading__description">Bookings for locations assigned to your partner account.</p></div></header>
+  <header class="page-heading"><h1>Bookings</h1></header>
   @if (errorMessage) { <p class="dashboard-error" role="alert">{{ errorMessage }} <button type="button" (click)="load()">Retry</button></p> }
 
   <section class="booking-summary-grid" aria-label="Booking summary">
-    <article class="summary-card"><span class="summary-card__icon summary-card__icon--green">▣</span><div><span>This week's bookings</span><strong>{{ weekly?.thisWeek?.bookings ?? '—' }}</strong><small>Previous week: {{ weekly?.lastWeek?.bookings ?? '—' }}</small></div></article>
-    <article class="summary-card"><span class="summary-card__icon summary-card__icon--orange">◷</span><div><span>Average duration</span><strong>{{ weekly ? weekly.thisWeek.avgDurationMin : '—' }} <em>minutes</em></strong><small>Based on this week's backend stats</small></div></article>
+    <article class="summary-card"><div><span>This week's bookings</span><strong>{{ weekly?.thisWeek?.bookings ?? '—' }}</strong><small>Previous week: {{ weekly?.lastWeek?.bookings ?? '—' }}</small></div></article>
+    <article class="summary-card"><div><span>Average duration</span><strong>{{ weekly?.thisWeek?.avgDurationMin ?? '—' }} <em>min</em></strong><small>Previous week: {{ weekly?.lastWeek?.avgDurationMin ?? '—' }} min</small></div></article>
     <article class="summary-card summary-card--chart">
-      <header class="panel__heading"><div><h2>Bookings per Day</h2><p>Daily counts from backend</p></div><select [ngModel]="range" (ngModelChange)="changeRange($event)" aria-label="Chart date range"><option>Last 7 Days</option><option>Last 30 Days</option></select></header>
+      <header class="panel__heading"><h2>Bookings per Day</h2><select [ngModel]="range" (ngModelChange)="changeRange($event)" aria-label="Chart date range"><option>Last 7 Days</option><option>Last 30 Days</option></select></header>
       <div class="booking-chart" role="img" aria-label="Bookings per day over the selected period">
         <div class="booking-chart__y"><span>{{ maxDailyBookings }}</span><span>{{ maxDailyBookings / 2 | number:'1.0-0' }}</span><span>0</span></div>
         <div class="booking-chart__plot">
-          <div class="booking-chart__grid"><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="booking-chart__columns">
-            @for (day of days; track day.date) {
-              <div class="booking-chart__column"><span class="booking-chart__bar" [style.height.%]="day.bookings / maxDailyBookings * 100" [attr.title]="day.bookings + ' bookings'"></span><small>{{ dayLabel(day.date) }}</small></div>
+          <div class="booking-chart__track" [class.booking-chart__track--by-month]="chartMonths.length" [style.--day-count]="days.length || 1">
+            <div class="booking-chart__grid"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="booking-chart__columns">
+              @for (day of days; track day.date; let index = $index) {
+                <div
+                  class="booking-chart__column"
+                  [class.booking-chart__column--month-start]="chartMonths.length && index > 0 && day.date.slice(0, 7) !== days[index - 1].date.slice(0, 7)"
+                  [attr.title]="dayLabel(day.date) + ' · ' + day.bookings + ' bookings'"
+                >
+                  <span class="booking-chart__bar" [style.height.%]="day.bookings / maxDailyBookings * 100"></span>
+                  <small>{{ chartMonths.length ? +day.date.slice(8) : dayLabel(day.date) }}</small>
+                </div>
+              }
+            </div>
+            @if (chartMonths.length) {
+              <div class="booking-chart__months">
+                @for (month of chartMonths; track month.key) {
+                  <span [style.grid-column]="'span ' + month.dayCount" [attr.title]="month.label">
+                    {{ month.dayCount === 1 ? month.label.slice(0, 3) : month.label }}
+                  </span>
+                }
+              </div>
             }
           </div>
         </div>
@@ -23,16 +41,14 @@
 
   <section class="panel history-panel">
     <header class="history-panel__heading">
-      <div><h2>Booking History</h2><p>Review and search reservations from your location.</p></div>
-      <span class="history-panel__count">{{ total }} records</span>
+      <h2>Booking History</h2>
+      <div class="history-toolbar">
+        <label class="search-field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg><input type="search" [(ngModel)]="searchTerm" aria-label="Search bookings on this page" placeholder="Search bookings" /></label>
+        <select [ngModel]="statusFilter" (ngModelChange)="changeStatus($event)" aria-label="Filter bookings by status">
+          @for (status of statusOptions; track status) {<option [ngValue]="status">{{ status === 'ALL' ? 'All status' : statusLabel(status) }}</option>}
+        </select>
+      </div>
     </header>
-    <div class="history-toolbar">
-      <label class="search-field"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.7"/><path d="m13 13 4 4"/></svg><input [(ngModel)]="searchTerm" placeholder="Search ID, locker, or location on this page…" /></label>
-      <select [ngModel]="statusFilter" (ngModelChange)="changeStatus($event)" aria-label="Filter bookings by status">
-        @for (status of statusOptions; track status) {<option [ngValue]="status">{{ status === 'ALL' ? 'All Statuses' : statusLabel(status) }}</option>}
-      </select>
-      <button class="filter-button" type="button" (click)="resetFilters()">Reset filters</button>
-    </div>
     <div class="table-scroll">
       <table class="data-table">
         <thead><tr><th>Booking ID</th><th>Location</th><th>Locker</th><th>Starts At</th><th>Ends At</th><th>Duration</th><th>Mode</th><th>Status</th><th>Delivery PIN</th><th></th></tr></thead>

@@ -10,9 +10,9 @@
 }
 
 .brand__logo-img {
-  height: 32px;
+  height: var(--brand-logo-height, 32px);
   width: auto;
-  max-width: 100%;
+  max-width: var(--brand-logo-max-width, 100%);
   object-fit: contain;
   display: block;
 }
