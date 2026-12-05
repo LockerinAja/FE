@@ -1,0 +1,11 @@
+:host { display: block; }
+.history-page { display: grid; width: min(100% - 32px, 500px); gap: 12px; margin: 22px auto 40px; }
+.history-page h1 { margin: 0; color: #17263d; font-size: 22px; }
+.history-page header p, .history-state { margin: 4px 0 0; color: #71809a; font-size: 12px; }
+.history-state button { border: 0; background: none; color: #2864ed; cursor: pointer; font: inherit; text-decoration: underline; }
+.history-card { display: grid; gap: 7px; padding: 16px; border: 1px solid #e4eaf2; border-radius: 12px; background: white; color: #53637b; font-size: 12px; text-decoration: none; }
+.history-card:hover { border-color: #2864ed; }
+.history-card__heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.history-card__heading strong { color: #17263d; font-size: 14px; }
+.history-card__heading span { padding: 3px 8px; border-radius: 20px; background: #eef3fb; font-size: 10px; }
+.history-card small { overflow-wrap: anywhere; color: #71809a; }

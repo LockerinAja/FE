@@ -19,6 +19,7 @@ describe('Booking', () => {
   let cancelBooking: ReturnType<typeof vi.fn>;
   let generateDeliveryPin: ReturnType<typeof vi.fn>;
   let turnOffCooler: ReturnType<typeof vi.fn>;
+  let turnOnCooler: ReturnType<typeof vi.fn>;
   let boxStream: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
@@ -30,6 +31,7 @@ describe('Booking', () => {
       return of(backendBooking);
     });
     turnOffCooler = vi.fn(() => of({ commandId: 'cooler-a' }));
+    turnOnCooler = vi.fn(() => of({ commandId: 'cooler-on-a' }));
     generateDeliveryPin = vi.fn(() => of({ pin: '9876543210' }));
     boxStream = vi.fn((_id: string, onStatus: (status: StreamStatus) => void) => {
       onStatus('connected');
@@ -45,6 +47,7 @@ describe('Booking', () => {
           cancelBooking,
           generateDeliveryPin,
           turnOffCooler,
+          turnOnCooler,
         } },
         { provide: AuthService, useValue: { ensureSession: () => Promise.resolve() } },
         { provide: CustomerLiveService, useValue: { events$: userEvents, status$: of('connected'), boxStream } },
@@ -150,6 +153,7 @@ describe('Booking', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('4 °C');
     expect(fixture.nativeElement.textContent).toContain('51%');
+    expect(fixture.nativeElement.textContent).toContain('Cooler statusOff');
     expect(button('Turn cooler off')).toBeUndefined();
 
     boxEvents.next({ type: 'reading', data: { temperatureC: 4, humidityPct: 51, coolerOn: true } });
@@ -164,9 +168,17 @@ describe('Booking', () => {
     backendBooking = { ...backendBooking, coolerSuppressed: true };
     userEvents.next({ type: 'command_result', data: { commandId: 'cooler-a', state: 'SUCCESS' } });
     await render();
-    expect(fixture.nativeElement.textContent).toContain('The cooler was turned off.');
+    expect(fixture.nativeElement.textContent).toContain('Cooling setting disabled.');
     expect(button('Turn cooler off')).toBeUndefined();
     expect(button('Open Locker')!.disabled).toBe(false);
+    button('Turn cooler on')!.click();
+    fixture.detectChanges();
+    expect(turnOnCooler).toHaveBeenCalledExactlyOnceWith('booking-a');
+    backendBooking = { ...backendBooking, coolerSuppressed: false };
+    userEvents.next({ type: 'command_result', data: { commandId: 'cooler-on-a', state: 'SUCCESS' } });
+    await render();
+    expect(fixture.nativeElement.textContent).toContain('Cooling setting enabled.');
+    expect(button('Turn cooler on')).toBeUndefined();
 
     backendBooking = { ...backendBooking, status: 'COMPLETED' };
     userEvents.next({ type: 'booking_status', data: { bookingId: 'booking-a', status: 'COMPLETED' } });

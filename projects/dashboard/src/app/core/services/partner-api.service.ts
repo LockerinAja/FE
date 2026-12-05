@@ -61,6 +61,8 @@ export interface BookingPage { items: PartnerBooking[]; page: number; size: numb
 export interface WeekStats { from: string; to: string; bookings: number; avgDurationMin: number; }
 export interface WeeklyComparison { thisWeek: WeekStats; lastWeek: WeekStats; }
 export interface DayCount { date: string; bookings: number; }
+export interface LatencyPoint { ts: string; rttMs: number; }
+export interface LocationLatency { locationId: string; currentMs: number | null; currentTs: string | null; series: LatencyPoint[]; }
 export interface AcceptedCommand { commandId: string; }
 export interface AcceptedCommands { commandIds: string[]; }
 export type PartnerStreamEvent = ApiStreamEvent;
@@ -84,6 +86,10 @@ export class PartnerApiService {
   }
   boxSamples(boxId: string, from: string, to: string): Observable<BoxSample[]> {
     return this.get<BoxSample[]>(`/partner/boxes/${boxId}/samples`, new HttpParams().set('from', from).set('to', to));
+  }
+
+  latency(locationId: string): Observable<LocationLatency[]> {
+    return this.get<LocationLatency[]>('/partner/latency', new HttpParams().set('locationId', locationId));
   }
 
   getCommand(commandId: string): Observable<CommandOutcome> {
@@ -110,6 +116,7 @@ export class PartnerApiService {
   deactivate(boxId: string): Observable<AcceptedCommand> { return this.post(`/partner/boxes/${boxId}/deactivate`); }
   activate(boxId: string): Observable<AcceptedCommand> { return this.post(`/partner/boxes/${boxId}/activate`); }
   coolerOff(boxId: string): Observable<AcceptedCommand> { return this.post(`/partner/boxes/${boxId}/cooler-off`); }
+  coolerOn(boxId: string): Observable<AcceptedCommand> { return this.post(`/partner/boxes/${boxId}/cooler-on`); }
   setMaintenance(boxId: string, enabled: boolean): Observable<AcceptedCommand> {
     return this.post(`/partner/boxes/${boxId}/maintenance`, { enabled });
   }

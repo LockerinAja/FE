@@ -51,6 +51,7 @@
               <div><dt>Last latency sample</dt><dd>{{ formatDate(location.latencyTs) }}</dd></div>
             }
           </dl>
+          <button type="button" class="row-link latency-history__trigger" (click)="toggleLatency()" aria-haspopup="dialog">View latency history</button>
           <button class="outline-button outline-button--danger locker-summary__action" type="button" (click)="requestAction('deactivate-all')" [disabled]="!lockers.length || commandPending">Deactivate all lockers</button>
         </section>
         @if (lockers.length !== 1) {
@@ -126,6 +127,9 @@
                   <div><dt>Contains package</dt><dd>{{ locker.reading ? (locker.reading.objectPresent ? 'Yes' : 'No') : '—' }}</dd></div>
                   <div><dt>Temperature</dt><dd>{{ temperatureLabel(locker.reading, '—') }}</dd></div>
                   <div><dt>Humidity</dt><dd>{{ humidityLabel(locker.reading, '—') }}</dd></div>
+                  @if (locker.hasCooler) {
+                    <div><dt>Cooler status</dt><dd>{{ locker.reading?.coolerOn == null ? '—' : (locker.reading?.coolerOn ? 'On' : 'Off') + (locker.status === 'OFFLINE' ? ' (last reported)' : '') }}</dd></div>
+                  }
                   <div><dt>Booking ID</dt><dd>{{ bookingLoading ? 'Loading…' : currentBooking?.id ?? '—' }}</dd></div>
                   <div><dt>Started at</dt><dd>{{ formatDate(currentBooking?.startTime) }}</dd></div>
                   <div><dt>Ends at</dt><dd>{{ formatDate(currentBooking?.endTime) }}</dd></div>
@@ -140,6 +144,20 @@
                     <button class="outline-button" type="button" (click)="requestAction('activate')" [disabled]="commandPending"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v7M6.1 4.8a6.5 6.5 0 1 0 7.8 0" /></svg>Activate</button>
                   } @else {
                     <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate')" [disabled]="commandPending"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v7M6.1 4.8a6.5 6.5 0 1 0 7.8 0" /></svg>Deactivate</button>
+                  }
+                  @if (locker.status === 'MAINTENANCE') {
+                    <button class="outline-button" type="button" (click)="requestAction('maintenance-off')" [disabled]="commandPending">End maintenance</button>
+                  } @else {
+                    <button class="outline-button" type="button" (click)="requestAction('maintenance-on')" [disabled]="commandPending || locker.status !== 'AVAILABLE' || bookingLoading || bookingError || !!currentBooking">Start maintenance</button>
+                  }
+                  @if (currentBooking && !bookingLoading && !bookingError) {
+                    <button class="outline-button outline-button--danger" type="button" (click)="requestAction('reset')" [disabled]="commandPending">Force complete</button>
+                  }
+                  @if (hasRunningCoolingBooking) {
+                  <button class="outline-button locker-detail__cooling" [class.outline-button--danger]="currentBooking?.coolerSuppressed === false" type="button"
+                    (click)="requestAction(currentBooking?.coolerSuppressed === false ? 'cooler-off' : 'cooler-on')" [disabled]="commandPending || !canControlCooling">
+                    {{ currentBooking?.coolerSuppressed === false ? 'Turn cooling off' : 'Turn cooling on' }}
+                  </button>
                   }
                 </div>
               </div>
@@ -215,12 +233,73 @@
     </div>
   }
 
+  @if (latencyOpen) {
+    <div class="dialog-backdrop" (click)="toggleLatency()" (keydown.escape)="toggleLatency()">
+      <section class="dialog-card latency-dialog" role="dialog" aria-modal="true" aria-label="Latency history" (click)="$event.stopPropagation()">
+        <button class="dialog-card__close" type="button" aria-label="Close latency history" (click)="toggleLatency()">×</button>
+        @if (latencyLoading) { <p class="sensor-chart__empty" role="status">Loading latency history…</p> }
+        @else if (latencyError) { <p class="sensor-chart__empty">Could not load latency history. <button type="button" class="row-link" (click)="loadLatency()">Retry</button></p> }
+        @else if (latencyChart.data; as data) {
+          <section class="sensor-chart" aria-label="Latency history">
+            <div class="sensor-chart__heading">
+              <h3>Latency</h3>
+              <strong class="sensor-chart__value" aria-live="polite">{{ latencyChart.activeGap ? '-' : (data.points.length ? data.points[latencyChart.activeIndex ?? data.points.length - 1].value : '-') }}</strong>
+              @if (latencyChart.activeGap) { <span class="sensor-chart__no-data">No data</span> }
+            </div>
+            @if (data.points.length) {
+              <div class="sensor-chart__plot-wrap" tabindex="0" role="group" aria-label="Latency history. Use left and right arrow keys to inspect readings."
+                (pointermove)="inspectChart($event, latencyChart)" (pointerdown)="inspectChart($event, latencyChart)" (pointerleave)="clearChartInspection(latencyChart)"
+                (blur)="clearChartInspection(latencyChart)" (keydown)="navigateChart($event, latencyChart)">
+                <svg class="sensor-chart__plot" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Latency history chart">
+                  <defs>
+                    <linearGradient id="latency-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1686ed" stop-opacity=".22" /><stop offset="100%" stop-color="#1686ed" stop-opacity="0" /></linearGradient>
+                    <linearGradient id="latency-gap-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bac5cd" stop-opacity=".32" /><stop offset="100%" stop-color="#bac5cd" stop-opacity="0" /></linearGradient>
+                  </defs>
+                  <path class="sensor-chart__grid" d="M0 12H100 M0 31H100 M0 50H100 M0 69H100 M0 88H100" vector-effect="non-scaling-stroke" />
+                  @for (gap of data.gaps; track $index) {
+                    <path class="sensor-chart__gap-area" [attr.d]="gap.area" fill="url(#latency-gap-fill)" />
+                    <path class="sensor-chart__gap-line" [attr.d]="gap.path" vector-effect="non-scaling-stroke" />
+                  }
+                  @for (area of data.areas; track $index) { <path [attr.d]="area" fill="url(#latency-fill)" /> }
+                  <path class="sensor-chart__line" [attr.d]="data.path" vector-effect="non-scaling-stroke" />
+                </svg>
+                <div class="sensor-chart__y-axis" aria-hidden="true">
+                  @for (tick of data.yTicks; track $index) { <span class="sensor-chart__y-label" [style.top.%]="tick.position">{{ tick.label }}</span> }
+                </div>
+                @for (point of data.isolated; track $index) { <span class="sensor-chart__isolated" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span> }
+                @if (latencyChart.activeGap; as gap) {
+                  <span class="sensor-chart__crosshair" [style.left.%]="gap.x" aria-hidden="true"></span>
+                  <span class="sensor-chart__tooltip" [style.--point-x]="gap.x + '%'">{{ gap.time }}</span>
+                } @else if (latencyChart.activeIndex !== null) {
+                  @let point = data.points[latencyChart.activeIndex];
+                  <span class="sensor-chart__crosshair" [style.left.%]="point.x" aria-hidden="true"></span>
+                  <span class="sensor-chart__point" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span>
+                  <span class="sensor-chart__tooltip" [style.--point-x]="point.x + '%'">{{ point.time }}</span>
+                }
+              </div>
+              <div class="sensor-chart__axis" aria-hidden="true">
+                <span class="sensor-chart__endpoint sensor-chart__endpoint--start">{{ latencyChart.startLabel }}</span>
+                @if (latencyChart.endLabel) { <span class="sensor-chart__endpoint sensor-chart__endpoint--end">{{ latencyChart.endLabel }}</span> }
+              </div>
+            } @else { <p class="sensor-chart__empty">No latency samples in the last hour.</p> }
+          </section>
+        }
+      </section>
+    </div>
+  }
+
   @if (pendingAction) {
     <div class="dialog-backdrop" (click)="pendingAction = null">
       <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="locker-action-title" (click)="$event.stopPropagation()">
         <button class="dialog-card__close" type="button" aria-label="Close" (click)="pendingAction = null">×</button>
         <h2 id="locker-action-title">{{ actionLabel }}{{ pendingAction === 'deactivate-all' ? ' at ' + selectedLocation?.name : ' ' + lockerLabel(selectedLocker?.label ?? '') }}?</h2>
-        <p>This command will be sent to the selected locker or location.</p>
+        @if (pendingAction === 'reset') {
+          <p>This will end the current booking immediately and invalidate its PINs. Confirm that the locker is empty before continuing.</p>
+        } @else if (pendingAction === 'cooler-on' || pendingAction === 'cooler-off') {
+          <p>This changes the cooling setting. Check the device reading to confirm the physical state.</p>
+        } @else {
+          <p>This command will be sent to the selected locker or location.</p>
+        }
         <div class="dialog-card__actions">
           <button class="outline-button" type="button" (click)="pendingAction = null">Cancel</button>
           <button class="primary-button" type="button" (click)="confirmAction()">{{ commandPending ? 'Sending…' : 'Send command' }}</button>

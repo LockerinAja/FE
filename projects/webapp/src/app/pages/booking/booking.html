@@ -1,7 +1,7 @@
 <main class="booking-page">
   <div class="booking-page__heading">
     <div class="booking-page__title-group">
-      <h1>Current Booking</h1>
+      <h1>{{ bookingData && !isCurrentBooking ? 'Booking Details' : 'Current Booking' }}</h1>
       <p>See your reservation and locker details.</p>
     </div>
 
@@ -50,6 +50,9 @@
         <dl>
           <div><dt>Temperature</dt><dd>{{ boxReading?.temperatureC != null ? boxReading?.temperatureC + ' °C' : '—' }}</dd></div>
           <div><dt>Humidity</dt><dd>{{ boxReading?.humidityPct != null ? boxReading?.humidityPct + '%' : '—' }}</dd></div>
+          @if (bookingData.mode === 'COOLING') {
+            <div><dt>Cooler status</dt><dd>{{ boxReading?.coolerOn == null ? '—' : boxReading?.coolerOn ? 'On' : 'Off' }}</dd></div>
+          }
         </dl>
       </section>
     }
@@ -74,6 +77,7 @@
     @if (courierPin; as pin) {
       <app-courier-pin-card
         title="Courier PIN"
+        tone="orange"
         note="Copy or share this PIN with your delivery driver before leaving."
         [pin]="pin"
         [showShare]="true"
@@ -82,7 +86,9 @@
       />
     } @else {
       <app-button
+        class="booking-page__courier-pin-button"
         size="small"
+        [fullWidth]="true"
         [disabled]="isGeneratingDeliveryPin || actionPending"
         (click)="generateDeliveryPin()"
       >
@@ -106,6 +112,9 @@
     <app-button variant="secondary" [fullWidth]="true" [disabled]="actionPending" (click)="turnOffCooler()">
       Turn cooler off
     </app-button>
+  }
+  @if (canTurnOnCooler) {
+    <app-button variant="secondary" [fullWidth]="true" [disabled]="actionPending" (click)="turnOnCooler()">Turn cooler on</app-button>
   }
   @if (canCancel) {
     @if (confirmCancellation) {

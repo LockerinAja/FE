@@ -1,0 +1,19 @@
+<main class="history-page">
+  <header><h1>Booking History</h1><p>Your completed and cancelled bookings.</p></header>
+  @if (loading()) {
+    <p class="history-state" role="status">Loading booking history…</p>
+  } @else if (error()) {
+    <p class="history-state" role="alert">{{ error() }} <button type="button" (click)="load()">Try again</button></p>
+  } @else {
+    @for (booking of bookings(); track booking.id) {
+      <a class="history-card" [routerLink]="['/booking', booking.id]">
+        <span class="history-card__heading"><strong>{{ booking.locationName }}</strong><span>{{ booking.status === 'COMPLETED' ? 'Completed' : 'Cancelled' }}</span></span>
+        <span>{{ booking.boxLabel }} · {{ booking.mode === 'COOLING' ? 'Cooling' : 'Normal' }}</span>
+        <span>{{ formatDate(booking.startTime) }} – {{ formatDate(booking.endTime) }}</span>
+        <small>Booking ID: {{ booking.id }}</small>
+      </a>
+    } @empty {
+      <p class="history-state">No completed or cancelled bookings yet.</p>
+    }
+  }
+</main>

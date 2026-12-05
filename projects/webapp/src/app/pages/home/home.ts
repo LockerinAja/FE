@@ -8,11 +8,12 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { Button } from '../../components/button/button';
 import { LoadingOverlay } from '../../components/loading-overlay/loading-overlay';
+import { ScheduleCalendar } from '../../components/schedule-calendar/schedule-calendar';
 import { BookingMode, LocationDto } from 'shared';
 
 @Component({
   selector: 'app-home',
-  imports: [Button, FormsModule, LoadingOverlay],
+  imports: [Button, FormsModule, LoadingOverlay, ScheduleCalendar],
   templateUrl: './home.html',
   styleUrl: './home.scss',
 })
@@ -24,6 +25,9 @@ export class Home implements OnInit {
   });
   readonly mode = signal<BookingMode>('COOLING');
   readonly durationMin = signal(120);
+  readonly calendarOpen = signal(false);
+  readonly startNowSelected = signal(false);
+  scheduledStart = '';
   readonly isLoading = signal(true);
   readonly isCreatingBooking = signal(false);
   readonly loadError = signal('');
@@ -64,6 +68,24 @@ export class Home implements OnInit {
     }
   }
 
+  get scheduledLabel(): string {
+    const time = new Date(this.scheduledStart);
+    return Number.isFinite(time.getTime())
+      ? new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(time)
+      : this.startNowSelected() ? 'Start now' : '';
+  }
+
+  clearSchedule(): void {
+    this.scheduledStart = '';
+    this.startNowSelected.set(true);
+    this.formMessage.set('');
+  }
+
+  selectStartNow(): void {
+    this.clearSchedule();
+    this.calendarOpen.set(false);
+  }
+
   setMode(mode: BookingMode): void {
     this.mode.set(mode);
     this.formMessage.set('');
@@ -83,7 +105,13 @@ export class Home implements OnInit {
 
     try {
       await this.authService.ensureSession();
-      const start = new Date().toISOString();
+      const scheduled = !!this.scheduledStart;
+      const chosenTime = scheduled ? new Date(this.scheduledStart).getTime() : Date.now();
+      if (!Number.isFinite(chosenTime) || (scheduled && (chosenTime <= Date.now() || chosenTime > Date.now() + 30 * 24 * 60 * 60_000))) {
+        this.formMessage.set('Choose a start time in the future, within the next 30 days.');
+        return;
+      }
+      const start = new Date(chosenTime).toISOString();
       const mode = this.mode();
       const durationMin = this.durationMin();
       const availability = await firstValueFrom(this.apiService.getLocationAvailability(
@@ -94,7 +122,7 @@ export class Home implements OnInit {
       ));
 
       if (!availability.available) {
-        this.formMessage.set('No locker is available for your selected type and duration. Check again later.');
+        this.formMessage.set('No locker is available for the selected time, type and duration. Try another time or locker type.');
         return;
       }
 
@@ -102,6 +130,7 @@ export class Home implements OnInit {
         locationId: location.id,
         mode,
         durationMin,
+        ...(scheduled ? { start } : {}),
       }));
       await this.router.navigate(['/booking', response.booking.id], { info: { ...response } });
     } catch (error) {

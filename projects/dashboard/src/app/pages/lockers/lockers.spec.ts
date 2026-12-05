@@ -221,7 +221,7 @@ describe('My Lockers', () => {
     fixture.detectChanges();
     expect(view.querySelector('.locker-detail h2')?.textContent).toContain('Locker 1');
     expect([...view.querySelectorAll('.locker-detail dt')].map((item) => item.textContent?.trim())).toEqual(['Door status', 'Contains package', 'Temperature', 'Humidity', 'Booking ID', 'Started at', 'Ends at', 'Remaining time']);
-    expect([...view.querySelectorAll('.locker-detail__actions button')].map((item) => item.textContent?.trim())).toEqual(['Force unlock', 'Deactivate']);
+    expect([...view.querySelectorAll('.locker-detail__actions button')].map((item) => item.textContent?.trim())).toEqual(['Force unlock', 'Deactivate', 'Start maintenance', 'Force complete']);
     expect(view.textContent).toContain('booking-a');
     const row = (label: string) => [...view.querySelectorAll('.locker-details-list > div')].find((item) => item.querySelector('dt')?.textContent?.trim() === label)?.querySelector('dd')?.textContent?.trim();
     expect(row('Temperature')).toBe('24.2°C');
@@ -257,4 +257,119 @@ describe('My Lockers', () => {
       vi.useRealTimers();
     }
   });
+  it('shows latency history and confirms the cooling and reset actions', () => {
+    const events = new Subject<PartnerStreamEvent>();
+    const booking = {
+      id: 'booking-a', boxId: 'box-a', locationId: 'campus', mode: 'COOLING', status: 'BOOKED',
+      startTime: new Date(Date.now() - 60_000).toISOString(), endTime: new Date(Date.now() + 60_000).toISOString(),
+      coolerSuppressed: false,
+    };
+    const coolerOff = vi.fn(() => of({ commandId: 'cooler-a' }));
+    const coolerOn = vi.fn(() => of({ commandId: 'cooler-on-a' }));
+    const reset = vi.fn(() => of({ commandId: 'reset-a' }));
+    const latency = vi.fn(() => of([{ locationId: 'campus', series: [{ ts: new Date(Date.now() - 30_000).toISOString(), rttMs: 25 }, { ts: new Date().toISOString(), rttMs: 42 }] }]));
+    TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+      overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', hasCooler: true, status: 'IN_USE', reading: { coolerOn: true } }] }] }),
+      boxBooking: () => of(booking), boxSamples: () => of([]), partnerEvents$: events,
+      coolerOff, coolerOn, reset, latency, getCommand: () => of({ commandId: 'pending', state: 'PENDING' }),
+    } }] });
+    const fixture = TestBed.createComponent(Lockers);
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    const button = (label: string) => [...view.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!;
+    expect(view.textContent).toContain('Cooler statusOn');
+    button('View latency history').click();
+    fixture.detectChanges();
+    expect(latency).toHaveBeenCalledExactlyOnceWith('campus');
+    const dialog = view.querySelector<HTMLElement>('.latency-dialog')!;
+    expect(dialog.textContent).toContain('42.0 ms');
+    expect(dialog.querySelector('.sensor-chart__line')?.getAttribute('d')).toContain(' L ');
+    const plot = dialog.querySelector<HTMLElement>('.sensor-chart__plot-wrap')!;
+    plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fixture.detectChanges();
+    expect(dialog.querySelector('.sensor-chart__value')?.textContent).toContain('25.0 ms');
+    view.querySelector<HTMLButtonElement>('button[aria-label="Close latency history"]')!.click();
+    fixture.detectChanges();
+    expect(view.querySelector('.latency-dialog')).toBeNull();
+    button('Turn cooling off').click();
+    fixture.detectChanges();
+    expect(coolerOff).not.toHaveBeenCalled();
+    expect(view.querySelector('[role="dialog"]')?.textContent).toContain('Check the device reading');
+    button('Send command').click();
+    expect(coolerOff).toHaveBeenCalledExactlyOnceWith('box-a');
+    booking.coolerSuppressed = true;
+    events.next({ type: 'command_result', data: { commandId: 'cooler-a', state: 'SUCCESS' } });
+    fixture.detectChanges();
+    expect(view.textContent).toContain('Cooling setting updated');
+    button('Turn cooling on').click();
+    fixture.detectChanges();
+    button('Send command').click();
+    expect(coolerOn).toHaveBeenCalledExactlyOnceWith('box-a');
+    booking.coolerSuppressed = false;
+    events.next({ type: 'command_result', data: { commandId: 'cooler-on-a', state: 'SUCCESS' } });
+    fixture.detectChanges();
+    button('Force complete').click();
+    fixture.detectChanges();
+    expect(view.querySelector('[role="dialog"]')?.textContent).toContain('invalidate its PINs');
+    expect(reset).not.toHaveBeenCalled();
+    button('Send command').click();
+    expect(reset).toHaveBeenCalledExactlyOnceWith('box-a');
+    events.next({ type: 'command_result', data: { commandId: 'reset-a', state: 'SUCCESS' } });
+    fixture.destroy();
+  });
+
+  it('shows disabled cooling and maintenance controls for an offline locker', () => {
+    const setMaintenance = vi.fn();
+    const coolerOn = vi.fn();
+    const coolerOff = vi.fn();
+    TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+      overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', hasCooler: true, status: 'OFFLINE', reading: { coolerOn: false } }] }] }),
+      boxBooking: () => of(null), boxSamples: () => of([]), partnerEvents$: new Subject(),
+      setMaintenance, coolerOn, coolerOff,
+    } }] });
+    const fixture = TestBed.createComponent(Lockers);
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    for (const label of ['Start maintenance']) {
+      const button = [...view.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!;
+      expect(button.disabled).toBe(true);
+      button.click();
+    }
+    expect(view.querySelector('.locker-detail__cooling')).toBeNull();
+    expect(view.querySelector('[role="dialog"]')).toBeNull();
+    expect(setMaintenance).not.toHaveBeenCalled();
+    expect(coolerOn).not.toHaveBeenCalled();
+    expect(coolerOff).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('sends maintenance changes only after confirmation', () => {
+    const events = new Subject<PartnerStreamEvent>();
+    let status: 'AVAILABLE' | 'MAINTENANCE' = 'AVAILABLE';
+    const maintenance = vi.fn((_id: string, enabled: boolean) => of({ commandId: enabled ? 'maint-on' : 'maint-off' }));
+    TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+      overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status, reading: null }] }] }),
+      boxBooking: () => of(null), boxSamples: () => of([]), partnerEvents$: events,
+      setMaintenance: maintenance, getCommand: () => of({ commandId: 'pending', state: 'PENDING' }),
+    } }] });
+    const fixture = TestBed.createComponent(Lockers);
+    fixture.detectChanges();
+    const view = fixture.nativeElement as HTMLElement;
+    const button = (label: string) => [...view.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)!;
+    button('Start maintenance').click();
+    fixture.detectChanges();
+    expect(maintenance).not.toHaveBeenCalled();
+    button('Send command').click();
+    expect(maintenance).toHaveBeenLastCalledWith('box-a', true);
+    status = 'MAINTENANCE';
+    events.next({ type: 'command_result', data: { commandId: 'maint-on', state: 'SUCCESS' } });
+    fixture.detectChanges();
+    button('End maintenance').click();
+    fixture.detectChanges();
+    button('Send command').click();
+    expect(maintenance).toHaveBeenLastCalledWith('box-a', false);
+    events.next({ type: 'command_result', data: { commandId: 'maint-off', state: 'SUCCESS' } });
+    fixture.destroy();
+  });
+
 });

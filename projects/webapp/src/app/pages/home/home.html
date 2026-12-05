@@ -86,6 +86,21 @@
           </div>
         </fieldset>
 
+        <fieldset class="home-form__group">
+          <legend>When do you need the locker?</legend>
+          <div class="home-date-field" (click)="calendarOpen.set(!calendarOpen())">
+            <input type="text" readonly aria-label="Choose date and time" [attr.aria-expanded]="calendarOpen()"
+              [value]="scheduledLabel" placeholder="Choose booking time"
+              (keydown.enter)="calendarOpen.set(!calendarOpen()); $event.preventDefault()" (keydown.space)="calendarOpen.set(!calendarOpen()); $event.preventDefault()" />
+            @if (scheduledStart) {
+              <button type="button" aria-label="Clear date and time, start now" (click)="clearSchedule(); $event.stopPropagation()">×</button>
+            }
+          </div>
+          @if (calendarOpen()) {
+            <button class="home-start-now" type="button" (click)="selectStartNow()">Start now</button>
+            <app-schedule-calendar [locationId]="selectedLocation.id" [mode]="mode()" [durationMin]="durationMin()" [(value)]="scheduledStart" />
+          }
+        </fieldset>
         <div class="home-duration">
           <div class="home-duration__copy">
             <strong>Locker Duration</strong>
@@ -109,7 +124,7 @@
           [disabled]="isCreatingBooking()"
         >
           @if (isCreatingBooking()) { Booking… }
-          @else { Book Now }
+          @else { {{ scheduledStart ? 'Schedule booking' : 'Book Now' }} }
         </app-button>
       </form>
     </section>

@@ -128,6 +128,11 @@ export class Booking implements OnInit, OnDestroy {
       && this.boxReading?.coolerOn === true;
   }
 
+  get canTurnOnCooler(): boolean {
+    return this.canUnlock && this.bookingData?.mode === 'COOLING'
+      && this.bookingData.coolerSuppressed === true && this.now < Date.parse(this.bookingData.endTime);
+  }
+
   private loadBooking(showLoading = true): void {
     this.bookingRequest?.unsubscribe();
     if (showLoading) {
@@ -253,7 +258,12 @@ export class Booking implements OnInit, OnDestroy {
 
   turnOffCooler(): void {
     if (!this.canTurnOffCooler || !this.bookingData || this.actionPending) return;
-    this.sendCommand(this.apiService.turnOffCooler(this.bookingData.id), 'Cooler off', 'The cooler was turned off.');
+    this.sendCommand(this.apiService.turnOffCooler(this.bookingData.id), 'Cooler off', 'Cooling setting disabled. Check the locker reading for its current state.');
+  }
+
+  turnOnCooler(): void {
+    if (!this.canTurnOnCooler || !this.bookingData || this.actionPending) return;
+    this.sendCommand(this.apiService.turnOnCooler(this.bookingData.id), 'Cooler on', 'Cooling setting enabled. Check the locker reading for its current state.');
   }
 
   cancelBooking(): void {
@@ -289,8 +299,8 @@ export class Booking implements OnInit, OnDestroy {
         if (!result) {
           this.finishAction('The command result could not be confirmed.');
         } else if (result.state === 'SUCCESS') {
-          if (label === 'Cooler off' && this.bookingData) {
-            this.setBooking({ ...this.bookingData, coolerSuppressed: true });
+          if ((label === 'Cooler off' || label === 'Cooler on') && this.bookingData) {
+            this.setBooking({ ...this.bookingData, coolerSuppressed: label === 'Cooler off' });
             this.loadBooking(false);
           }
           this.finishAction(successMessage);

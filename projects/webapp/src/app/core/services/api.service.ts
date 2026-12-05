@@ -19,6 +19,11 @@ export interface AvailabilityResponse {
   freeBoxes: number;
 }
 
+export interface CalendarAvailabilityResponse {
+  online: boolean;
+  slots: { start: string; freeBoxes: number }[];
+}
+
 export interface CommandResponse {
   commandId: string;
 }
@@ -58,6 +63,11 @@ export class ApiService {
       `${this.apiUrl}/locations/${locationId}/availability`,
       { params }
     );
+  }
+
+  getCalendarAvailability(locationId: string, mode: BookingMode, from: string, to: string, durationMin: number): Observable<CalendarAvailabilityResponse> {
+    const params = new HttpParams().set('mode', mode).set('from', from).set('to', to).set('durationMin', durationMin);
+    return this.http.get<CalendarAvailabilityResponse>(`${this.apiUrl}/locations/${locationId}/availability/calendar`, { params }).pipe(timeout(20_000));
   }
 
   // ==================== Booking Endpoints ====================
@@ -122,6 +132,10 @@ export class ApiService {
       `${this.apiUrl}/bookings/${bookingId}/cooler-off`,
       {}
     );
+  }
+
+  turnOnCooler(bookingId: string): Observable<CommandResponse> {
+    return this.http.post<CommandResponse>(`${this.apiUrl}/bookings/${bookingId}/cooler-on`, {});
   }
 
   getCommand(commandId: string): Observable<CommandOutcome> {

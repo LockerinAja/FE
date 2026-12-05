@@ -19,6 +19,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/home/home').then((m) => m.Home),
     },
     {
+        path: 'booking-history',
+        loadComponent: () => import('./pages/booking-history/booking-history').then((m) => m.BookingHistory),
+    },
+    {
         path: 'booking/:id',
         loadComponent: () => import('./pages/booking/booking').then((m) => m.Booking),
     },

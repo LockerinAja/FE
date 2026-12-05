@@ -2,10 +2,10 @@ import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable, of, Subscription, switchMap, timer, shareReplay } from 'rxjs';
 import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, CommandOutcome, waitForCommand } from 'shared';
-import { AcceptedCommand, AcceptedCommands, BoxSample, PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent } from '../../core/services/partner-api.service';
+import { AcceptedCommand, AcceptedCommands, BoxSample, PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent, LatencyPoint } from '../../core/services/partner-api.service';
 import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
 
-type LockerAction = 'unlock' | 'deactivate' | 'activate' | 'deactivate-all';
+type LockerAction = 'unlock' | 'deactivate' | 'activate' | 'deactivate-all' | 'reset' | 'maintenance-on' | 'maintenance-off' | 'cooler-on' | 'cooler-off';
 type LockerStatusFilter = 'ALL' | PartnerBox['status'];
 type SensorKey = 'temperatureC' | 'humidityPct';
 type ChartRange = '30m' | '6h' | '24h' | '3d';
@@ -36,6 +36,11 @@ export class Lockers implements OnInit, OnDestroy {
   currentBooking: BookingDto | null = null;
   bookingLoading = false;
   bookingError = false;
+  latencyOpen = false;
+  latencyLoading = false;
+  latencyError = false;
+  latencySeries: LatencyPoint[] = [];
+  latencyChart: ChartState = { key: 'temperatureC', title: 'Latency', unit: ' ms', range: '6h', data: null, ticks: [], loading: false, error: false, activeIndex: null, activeGap: null, startLabel: '', endLabel: '' };
   charts: ChartState[] = [
     { key: 'temperatureC', title: 'Temperature', unit: '°C', range: '30m', data: null, ticks: [], loading: false, error: false, activeIndex: null, activeGap: null, startLabel: '', endLabel: '' },
     { key: 'humidityPct', title: 'Humidity', unit: '%', range: '30m', data: null, ticks: [], loading: false, error: false, activeIndex: null, activeGap: null, startLabel: '', endLabel: '' },
@@ -64,6 +69,7 @@ export class Lockers implements OnInit, OnDestroy {
   private readonly liveSubscription = new Subscription();
   private overviewRequest?: Subscription;
   private bookingRequest?: Subscription;
+  private latencyRequest?: Subscription;
   private readonly samplesRequests = new Map<SensorKey, Subscription>();
 
   constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
@@ -87,6 +93,7 @@ export class Lockers implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.overviewRequest?.unsubscribe();
     this.bookingRequest?.unsubscribe();
+    this.latencyRequest?.unsubscribe();
     this.samplesRequests.forEach((request) => request.unsubscribe());
     this.liveSubscription.unsubscribe();
   }
@@ -120,7 +127,12 @@ export class Lockers implements OnInit, OnDestroy {
       next: (data) => {
         const selectedId = this.selectedLocker?.id;
         this.overview = data;
-        if (!data.locations.some((location) => location.id === this.selectedLocationId)) this.selectedLocationId = data.locations[0]?.id ?? '';
+        if (!data.locations.some((location) => location.id === this.selectedLocationId)) {
+          this.latencyRequest?.unsubscribe();
+          this.latencyOpen = this.latencyLoading = this.latencyError = false;
+          this.latencySeries = [];
+          this.selectedLocationId = data.locations[0]?.id ?? '';
+        }
         this.setSelectedLocker(this.lockers.find((locker) => locker.id === selectedId) ?? this.lockers[0] ?? null);
         this.loading = false;
         this.changeDetector.markForCheck();
@@ -134,10 +146,60 @@ export class Lockers implements OnInit, OnDestroy {
   }
 
   chooseLocation(locationId: string): void {
+    this.latencyRequest?.unsubscribe();
+    this.latencyOpen = this.latencyLoading = this.latencyError = false;
+    this.latencySeries = [];
     this.selectedLocationId = locationId;
     this.selectedStatus = 'ALL';
     this.searchTerm = '';
     this.setSelectedLocker(this.lockers[0] ?? null);
+  }
+
+  toggleLatency(): void {
+    this.latencyOpen = !this.latencyOpen;
+    if (this.latencyOpen) this.loadLatency();
+    else this.latencyRequest?.unsubscribe();
+  }
+
+  loadLatency(): void {
+    if (!this.selectedLocationId) return;
+    this.latencyRequest?.unsubscribe();
+    this.latencyLoading = true;
+    this.latencyError = false;
+    this.latencyRequest = this.api.latency(this.selectedLocationId).subscribe({
+      next: (locations) => {
+        this.latencySeries = [...(locations.find((item) => item.locationId === this.selectedLocationId)?.series ?? [])]
+          .filter((sample) => Number.isFinite(Date.parse(sample.ts)) && Number.isFinite(sample.rttMs))
+          .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
+        const chart = this.latencyChart;
+        const samples = this.latencySeries.map((sample) => ({ ts: sample.ts, temperatureC: sample.rttMs, humidityPct: null }));
+        const first = samples.length ? Date.parse(samples[0].ts) : Date.now() - 3_600_000;
+        const last = samples.length ? Date.parse(samples[samples.length - 1].ts) : first;
+        chart.data = this.makeChart(samples, 'temperatureC', 'Latency', ' ms', first, last > first ? last : first + 30_000, '6h');
+        chart.startLabel = this.formatLatencyTime(new Date(first).toISOString());
+        chart.endLabel = last > first ? this.formatLatencyTime(new Date(last).toISOString()) : '';
+        chart.activeIndex = null;
+        chart.activeGap = null;
+        this.latencyLoading = false;
+        this.changeDetector.markForCheck();
+      },
+      error: () => { this.latencyLoading = false; this.latencyError = true; this.changeDetector.markForCheck(); },
+    });
+  }
+
+  formatLatencyTime(value: string): string {
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(value));
+  }
+
+  get hasRunningCoolingBooking(): boolean {
+    const booking = this.currentBooking;
+    return !!this.selectedLocker?.hasCooler && !this.bookingLoading && !this.bookingError
+      && !!booking && booking.mode === 'COOLING' && !['CANCELLED', 'COMPLETED'].includes(booking.status)
+      && Date.now() >= Date.parse(booking.startTime) && Date.now() < Date.parse(booking.endTime);
+  }
+
+  get canControlCooling(): boolean {
+    return this.hasRunningCoolingBooking && this.selectedLocker?.status !== 'OFFLINE';
   }
 
   selectLocker(locker: PartnerBox): void {
@@ -343,6 +405,11 @@ export class Lockers implements OnInit, OnDestroy {
       case 'deactivate': return 'Deactivate locker';
       case 'activate': return 'Activate locker';
       case 'deactivate-all': return 'Deactivate all lockers';
+      case 'reset': return 'Force complete booking for';
+      case 'maintenance-on': return 'Start maintenance for';
+      case 'maintenance-off': return 'End maintenance for';
+      case 'cooler-on': return 'Turn cooling on for';
+      case 'cooler-off': return 'Turn cooling off for';
       default: return '';
     }
   }
@@ -358,7 +425,11 @@ export class Lockers implements OnInit, OnDestroy {
     if (action === 'deactivate-all') request = this.api.deactivateAll(location!.id);
     else if (action === 'unlock') request = this.api.unlock(locker!.id);
     else if (action === 'deactivate') request = this.api.deactivate(locker!.id);
-    else request = this.api.activate(locker!.id);
+    else if (action === 'activate') request = this.api.activate(locker!.id);
+    else if (action === 'reset') request = this.api.reset(locker!.id);
+    else if (action === 'maintenance-on' || action === 'maintenance-off') request = this.api.setMaintenance(locker!.id, action === 'maintenance-on');
+    else if (action === 'cooler-on') request = this.api.coolerOn(locker!.id);
+    else request = this.api.coolerOff(locker!.id);
 
     this.commandPending = true;
     this.pendingAction = null;
@@ -376,7 +447,9 @@ export class Lockers implements OnInit, OnDestroy {
       }),
     ).subscribe({
       next: (outcomes) => {
-        this.finishCommand(`${label}: ${this.resultMessage(outcomes)}`);
+        const outcome = this.resultMessage(outcomes);
+        const cooling = action === 'cooler-on' || action === 'cooler-off';
+        this.finishCommand(`${label}: ${cooling && outcomes.length === 1 && outcomes[0]?.state === 'SUCCESS' ? 'Cooling setting updated. Check the device reading for its current state.' : outcome}`);
         this.load();
       },
       error: (error: { status?: number; error?: { code?: string } }) => {
@@ -443,6 +516,8 @@ export class Lockers implements OnInit, OnDestroy {
   private actionLabelText(action: LockerAction): string {
     const labels: Record<LockerAction, string> = {
       unlock: 'Unlock', deactivate: 'Deactivate', activate: 'Activate', 'deactivate-all': 'Bulk deactivation',
+      reset: 'Force complete', 'maintenance-on': 'Start maintenance', 'maintenance-off': 'End maintenance',
+      'cooler-on': 'Cooling on', 'cooler-off': 'Cooling off',
     };
     return labels[action];
   }

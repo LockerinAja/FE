@@ -1,0 +1,55 @@
+<section class="schedule-calendar" aria-label="Choose booking time">
+  <header class="schedule-calendar__toolbar">
+    <div class="schedule-calendar__navigation">
+      <button type="button" class="schedule-calendar__arrow" aria-label="Previous period" [disabled]="!canMove(view === 'week' ? -5 : -1)" (click)="move(view === 'week' ? -5 : -1)">‹</button>
+      <button type="button" class="schedule-calendar__today" (click)="changeDate(minDate)">Today</button>
+      <button type="button" class="schedule-calendar__arrow" aria-label="Next period" [disabled]="!canMove(view === 'week' ? 5 : 1)" (click)="move(view === 'week' ? 5 : 1)">›</button>
+      <strong class="schedule-calendar__title">{{ title }}</strong>
+      <label class="schedule-calendar__date" title="Choose date">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M7 3v4m10-4v4M4 10h16"/></svg>
+        <input type="date" aria-label="Choose calendar date" [min]="minDate" [max]="maxDate" [ngModel]="dateValue" [ngModelOptions]="{standalone: true}" (ngModelChange)="changeDate($event)" />
+      </label>
+    </div>
+    <div class="schedule-calendar__view" role="group" aria-label="Calendar view">
+      <button type="button" [class.is-active]="view === 'week'" [attr.aria-pressed]="view === 'week'" (click)="setView('week')">5 Days</button>
+      <button type="button" [class.is-active]="view === 'day'" [attr.aria-pressed]="view === 'day'" (click)="setView('day')">Day</button>
+    </div>
+  </header>
+
+  <div class="schedule-calendar__legend">
+    <span><i class="schedule-calendar__legend-free"></i>Available</span>
+    <span><i class="schedule-calendar__legend-busy"></i>Unavailable</span>
+    <span><i class="schedule-calendar__legend-unknown"></i>Unknown</span>
+    <span><i class="schedule-calendar__legend-selected"></i>Selected</span>
+  </div>
+  @if (loading()) { <p class="schedule-calendar__message" role="status">Checking availability…</p> }
+  @if (offline()) { <p class="schedule-calendar__message" role="status">This location is offline; availability is unavailable.</p> }
+  @if (error()) { <p class="schedule-calendar__message" role="alert">{{ error() }} <button type="button" (click)="retry()">Retry</button></p> }
+
+  <div #calendarScroll class="schedule-calendar__scroll" tabindex="0" aria-label="Calendar time grid">
+    <div class="schedule-calendar__grid" [class.schedule-calendar__grid--week]="view === 'week'" [style.--day-count]="days.length">
+      <div class="schedule-calendar__corner">Time</div>
+      @for (day of days; track day.key) {
+        <div class="schedule-calendar__day" [class.is-today]="day.key === minDate"><span>{{ day.label }}</span><strong>{{ day.number }}</strong></div>
+      }
+      @for (row of rows; track row.index) {
+        <div class="schedule-calendar__hour">{{ row.label }}</div>
+        @for (day of days; track day.key) {
+          @let slot = day.slots[row.index];
+          <button #slotElement type="button" class="schedule-calendar__slot"
+            [attr.data-slot]="slot.iso" [attr.data-date]="day.key"
+            [attr.aria-label]="slotLabel(day, slot)" [attr.title]="slotLabel(day, slot)"
+            [class.is-today]="day.key === minDate"
+            [class.is-available]="slot.selectable && !offline() && slotState(slot) === 'available'"
+            [class.is-unavailable]="slot.selectable && (offline() || slotState(slot) === 'unavailable')"
+            [class.is-error]="slot.selectable && slotState(slot) === 'error'"
+            [class.is-selected]="isSelected(slot)" [class.is-selection-start]="isSelectionStart(slot)"
+            [disabled]="!slot.selectable || offline() || slotState(slot) === 'unavailable'"
+            (click)="select(slot)">@if (isSelectionStart(slot)) { <span>{{ slot.label }}</span> }</button>
+        }
+      }
+    </div>
+  </div>
+  @if (selectionMessage()) { <p class="schedule-calendar__message" role="status">{{ selectionMessage() }}</p> }
+  @if (value) { <p class="schedule-calendar__selected">Selected: {{ selectedLabel }}</p> }
+</section>
