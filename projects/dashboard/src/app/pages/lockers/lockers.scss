@@ -242,24 +242,9 @@ input {
 .locker-summary {
   display: grid;
   max-width: 520px;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 14px;
-}
-
-.locker-summary__total {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.locker-summary__total strong {
-  color: var(--ink);
-  font-size: clamp(30px, 3vw, 48px);
-  line-height: 1;
 }
 
 .locker-summary__counts,
@@ -343,9 +328,10 @@ input {
 .locker-hero {
   grid-column: 2;
   grid-row: 1;
+  align-self: stretch;
   min-height: 230px;
   border-radius: 8px;
-  background: #d6e9f6 url('/dashboard-login-background.png') center 57% / cover no-repeat;
+  background: #d6e9f6 url('/locker-overview.png') center / cover no-repeat;
 }
 .locker-map { grid-column: 1 / -1; }
 .locker-sidebar { grid-column: 1 / -1; }

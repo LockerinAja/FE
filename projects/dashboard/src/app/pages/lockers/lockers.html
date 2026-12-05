@@ -36,7 +36,6 @@
     <div class="lockers-grid">
       <div class="locker-overview">
         <section class="panel locker-summary" aria-label="Location locker summary">
-          <p class="locker-summary__total"><strong>{{ lockers.length }}</strong><span>Total lockers</span></p>
           <dl class="locker-summary__counts">
             @let counts = statusCounts;
             @for (status of lockerStatuses; track status) {
