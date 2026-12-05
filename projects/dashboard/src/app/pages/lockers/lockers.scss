@@ -184,6 +184,16 @@ input {
 
 .locker-detail { border: 2px solid var(--blue); }
 
+.locker-detail__actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.locker-detail__actions button {
+  min-width: 0;
+  padding-inline: 6px;
+}
+
 .locker-detail__heading {
   display: flex;
   flex-wrap: wrap;
