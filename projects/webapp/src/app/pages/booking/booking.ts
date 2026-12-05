@@ -124,7 +124,8 @@ export class Booking implements OnInit, OnDestroy {
 
   get canTurnOffCooler(): boolean {
     return this.canUnlock && this.bookingData?.mode === 'COOLING'
-      && !this.bookingData.coolerSuppressed && this.now < Date.parse(this.bookingData.endTime);
+      && !this.bookingData.coolerSuppressed && this.now < Date.parse(this.bookingData.endTime)
+      && this.boxReading?.coolerOn === true;
   }
 
   private loadBooking(showLoading = true): void {
@@ -294,7 +295,7 @@ export class Booking implements OnInit, OnDestroy {
           }
           this.finishAction(successMessage);
         } else {
-          this.finishAction(commandFailureMessage(result.error));
+          this.finishAction(result.error ? `${commandFailureMessage(result.error)} (${result.error})` : commandFailureMessage(result.error));
         }
       },
       error: (error: unknown) => this.finishAction(this.actionError(error, `Could not send the ${label.toLowerCase()} command.`)),

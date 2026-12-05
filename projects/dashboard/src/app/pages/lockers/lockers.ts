@@ -1,6 +1,6 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, Observable, of, Subscription, switchMap, timer } from 'rxjs';
+import { forkJoin, Observable, of, Subscription, switchMap, timer, shareReplay } from 'rxjs';
 import { BookingDto, BookingStatusEvent, BoxStatusEvent, commandFailureMessage, CommandOutcome, waitForCommand } from 'shared';
 import { AcceptedCommand, AcceptedCommands, BoxSample, PartnerApiService, PartnerBox, PartnerLocation, PartnerOverview, ReadingEvent } from '../../core/services/partner-api.service';
 import { applyPartnerEventToOverview } from '../../core/services/partner-overview-stream';
@@ -8,7 +8,12 @@ import { applyPartnerEventToOverview } from '../../core/services/partner-overvie
 type LockerAction = 'unlock' | 'deactivate' | 'activate' | 'deactivate-all';
 type LockerStatusFilter = 'ALL' | PartnerBox['status'];
 type SensorKey = 'temperatureC' | 'humidityPct';
-interface SensorChart { title: string; unit: string; path: string; areas: string[]; points: { x: number; y: number; label: string }[]; min: string; max: string; }
+type ChartRange = '30m' | '6h' | '24h' | '3d';
+interface ChartRangeOption { value: ChartRange; label: string; duration: number; tick: number; tickLabel: string; }
+
+interface SensorPoint { x: number; y: number; value: string; time: string; }
+interface SensorChart { start: number; end: number; title: string; unit: string; path: string; areas: string[]; points: SensorPoint[]; isolated: SensorPoint[]; gaps: { start: number; end: number; path: string; area: string }[]; }
+interface ChartState { key: SensorKey; title: string; unit: string; range: ChartRange; data: SensorChart | null; ticks: { position: number; label: string }[]; loading: boolean; error: boolean; activeIndex: number | null; activeGap: { x: number; time: string } | null; startLabel: string; endLabel: string; }
 
 @Component({
   selector: 'app-lockers',
@@ -31,15 +36,35 @@ export class Lockers implements OnInit, OnDestroy {
   currentBooking: BookingDto | null = null;
   bookingLoading = false;
   bookingError = false;
-  samplesLoading = false;
-  samplesError = false;
-  charts: SensorChart[] = [];
-  chartStart = '';
-  chartEnd = '';
+  charts: ChartState[] = [
+    { key: 'temperatureC', title: 'Temperature', unit: '°C', range: '30m', data: null, ticks: [], loading: false, error: false, activeIndex: null, activeGap: null, startLabel: '', endLabel: '' },
+    { key: 'humidityPct', title: 'Humidity', unit: '%', range: '30m', data: null, ticks: [], loading: false, error: false, activeIndex: null, activeGap: null, startLabel: '', endLabel: '' },
+  ];
+  readonly chartRanges: ChartRangeOption[] = [
+    { value: '30m', label: '30 minutes', duration: 30 * 60_000, tick: 30_000, tickLabel: '30 seconds' },
+    { value: '6h', label: '6 hours', duration: 6 * 3_600_000, tick: 5 * 60_000, tickLabel: '5 minutes' },
+    { value: '24h', label: '24 hours', duration: 24 * 3_600_000, tick: 30 * 60_000, tickLabel: '30 minutes' },
+    { value: '3d', label: '3 days', duration: 3 * 24 * 3_600_000, tick: 3_600_000, tickLabel: '1 hour' },
+  ];
+  selectedRange: ChartRange = '30m';
+  rangeFor(chart: ChartState): ChartRangeOption { return this.chartRanges.find((range) => range.value === chart.range)!; }
+
+  changeChartRange(range: ChartRange): void {
+    if (this.selectedRange === range || !this.chartRanges.some((option) => option.value === range)) return;
+    this.selectedRange = range;
+    for (const chart of this.charts) {
+      chart.range = range;
+      chart.data = null;
+      chart.activeIndex = null;
+      chart.activeGap = null;
+      chart.ticks = [];
+    }
+    this.loadSamples();
+  }
   private readonly liveSubscription = new Subscription();
   private overviewRequest?: Subscription;
   private bookingRequest?: Subscription;
-  private samplesRequest?: Subscription;
+  private readonly samplesRequests = new Map<SensorKey, Subscription>();
 
   constructor(private readonly api: PartnerApiService, private readonly changeDetector: ChangeDetectorRef) {}
   ngOnInit(): void {
@@ -62,7 +87,7 @@ export class Lockers implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.overviewRequest?.unsubscribe();
     this.bookingRequest?.unsubscribe();
-    this.samplesRequest?.unsubscribe();
+    this.samplesRequests.forEach((request) => request.unsubscribe());
     this.liveSubscription.unsubscribe();
   }
 
@@ -123,39 +148,85 @@ export class Lockers implements OnInit, OnDestroy {
     const changed = this.selectedLocker?.id !== locker?.id;
     if (changed) {
       this.currentBooking = null;
-      this.samplesRequest?.unsubscribe();
-      this.charts = [];
-      this.samplesError = false;
+      this.samplesRequests.forEach((request) => request.unsubscribe());
+      for (const chart of this.charts) {
+        chart.data = null;
+        chart.activeIndex = null;
+        chart.activeGap = null;
+        chart.ticks = [];
+        chart.loading = chart.error = false;
+      }
     }
     this.selectedLocker = locker;
     this.loadBoxBooking();
     if (changed && locker) this.loadSamples();
   }
 
-  loadSamples(): void {
+  loadSamples(onlyChart?: ChartState): void {
     const locker = this.selectedLocker;
     if (!locker) return;
-    this.samplesRequest?.unsubscribe();
+    const charts = onlyChart ? [onlyChart] : this.charts;
     const end = Date.now();
-    const start = end - 30 * 60_000;
-    this.samplesLoading = this.charts.length === 0;
-    this.samplesRequest = this.api.boxSamples(locker.id, new Date(start).toISOString(), new Date(end).toISOString()).subscribe({
-      next: (samples) => {
-        this.charts = [this.makeChart(samples, 'temperatureC', 'Temperature', '°C', start, end), this.makeChart(samples, 'humidityPct', 'Humidity', '%', start, end)];
-        this.chartStart = this.formatChartTime(start);
-        this.chartEnd = this.formatChartTime(end);
-        this.samplesLoading = this.samplesError = false;
-        this.changeDetector.markForCheck();
-      },
-      error: () => {
-        this.samplesLoading = false;
-        this.samplesError = true;
-        this.changeDetector.markForCheck();
-      },
-    });
+    const requests = new Map<ChartRange, Observable<BoxSample[]>>();
+    for (const chart of charts) {
+      this.samplesRequests.get(chart.key)?.unsubscribe();
+      const range = this.rangeFor(chart);
+      const start = end - range.duration;
+      chart.loading = !chart.data;
+      let request = requests.get(range.value);
+      if (!request) {
+        request = this.api.boxSamples(locker.id, new Date(start).toISOString(), new Date(end).toISOString()).pipe(
+          shareReplay({ bufferSize: 1, refCount: true }),
+        );
+        requests.set(range.value, request);
+      }
+      this.samplesRequests.set(chart.key, request.subscribe({
+        next: (samples) => {
+          const times = samples.flatMap((sample) => {
+            const time = Date.parse(sample.ts);
+            return sample[chart.key] != null && Number.isFinite(sample[chart.key]) && Number.isFinite(time) && time >= start && time <= end
+              ? [time] : [];
+          });
+          const firstReading = times.reduce((first, time) => Math.min(first, time), Infinity);
+          const lastReading = times.reduce((last, time) => Math.max(last, time), -Infinity);
+          const plotStart = Number.isFinite(firstReading) ? firstReading : start;
+          // A single reading needs a non-zero scale, but remains one actual sample.
+          const plotEnd = lastReading > plotStart ? lastReading : plotStart + range.tick;
+          const inRange = samples.filter((sample) => {
+            const time = Date.parse(sample.ts);
+            return time >= start && time <= end;
+          });
+          chart.data = this.makeChart(inRange, chart.key, chart.title, chart.unit, plotStart, plotEnd, range.value);
+          chart.activeIndex = null;
+          chart.activeGap = null;
+          const hour = new Date(plotStart);
+          hour.setMinutes(0, 0, 0);
+          const firstTick = range.value === '3d'
+            ? hour.getTime() + (hour.getTime() < plotStart ? range.tick : 0) : plotStart;
+          const axisEnd = lastReading > plotStart ? lastReading : plotStart;
+          const tickLength = Math.max(0, Math.floor((axisEnd - firstTick) / range.tick) + 1);
+          const labelEvery = Math.max(1, Math.ceil(tickLength / 4));
+          chart.startLabel = this.formatAxisTime(plotStart, range.value);
+          chart.endLabel = lastReading > plotStart ? this.formatAxisTime(lastReading, range.value) : '';
+          chart.ticks = Array.from({ length: tickLength }, (_, index) => {
+            const tickTime = firstTick + index * range.tick;
+            const position = (tickTime - plotStart) / (plotEnd - plotStart) * 100;
+            return { position, label: position >= 18 && position <= 82 && index % labelEvery === 0
+              ? this.formatAxisTime(tickTime, range.value) : '' };
+          });
+          chart.loading = chart.error = false;
+          this.changeDetector.markForCheck();
+        },
+        error: () => {
+          chart.loading = false;
+          chart.error = true;
+          this.changeDetector.markForCheck();
+        },
+      }));
+    }
   }
 
-  private makeChart(samples: BoxSample[], key: SensorKey, title: string, unit: string, start: number, end: number): SensorChart {
+  private makeChart(samples: BoxSample[], key: SensorKey, title: string, unit: string, start: number, end: number, range: ChartRange): SensorChart {
     const valid = samples.filter((sample) => sample[key] != null && Number.isFinite(sample[key]) && Number.isFinite(Date.parse(sample.ts)))
       .sort((a, b) => Date.parse(a.ts) - Date.parse(b.ts));
     const values = valid.map((sample) => sample[key]!);
@@ -167,7 +238,7 @@ export class Lockers implements OnInit, OnDestroy {
       const time = Date.parse(sample.ts);
       const x = Math.max(0, Math.min(100, (time - start) / (end - start) * 100));
       const y = 88 - (sample[key]! - min + padding) / (max - min + 2 * padding) * 76;
-      const point = { x, y, label: `${this.formatChartTime(time)}: ${sample[key]}${unit}`, breakBefore: previous > 0 && time - previous > 90_000 };
+      const point = { x, y, value: `${sample[key]!.toFixed(1)}${unit}`, time: this.formatAxisTime(time, range), breakBefore: previous > 0 && time - previous > 90_000 };
       previous = time;
       return point;
     });
@@ -178,12 +249,63 @@ export class Lockers implements OnInit, OnDestroy {
     }
     const areas = segments.filter((segment) => segment.length > 1).map((segment) =>
       `M ${segment[0].x} 100 ${segment.map((point) => `L ${point.x} ${point.y}`).join(' ')} L ${segment[segment.length - 1].x} 100 Z`);
-    return { title, unit, min: values.length ? `${min.toFixed(1)}${unit}` : '—', max: values.length ? `${max.toFixed(1)}${unit}` : '—', points, areas,
+    const gaps = points.flatMap((point, index) => point.breakBefore && index > 0
+      ? [{ start: points[index - 1].x, end: point.x,
+        path: `M ${points[index - 1].x} ${points[index - 1].y} L ${point.x} ${point.y}`,
+        area: `M ${points[index - 1].x} ${points[index - 1].y} L ${point.x} ${point.y} L ${point.x} 100 L ${points[index - 1].x} 100 Z`,
+      }] : []);
+    const isolated = segments.filter((segment) => segment.length === 1).map((segment) => segment[0]);
+    return { start, end, title, unit, points, isolated, areas, gaps,
       path: points.map((point, i) => `${i === 0 || point.breakBefore ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ') };
   }
 
-  private formatChartTime(time: number): string {
-    return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(time));
+  inspectChart(event: PointerEvent, chart: ChartState): void {
+    const points = chart.data?.points;
+    if (!points?.length) return;
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    if (!bounds.width) return;
+    const x = Math.max(0, Math.min(100, (event.clientX - bounds.left) / bounds.width * 100));
+    if (chart.data!.gaps.some((gap) => x > gap.start && x < gap.end)) {
+      chart.activeIndex = null;
+      chart.activeGap = { x, time: this.formatAxisTime(chart.data!.start + (chart.data!.end - chart.data!.start) * x / 100, chart.range) };
+      return;
+    }
+    chart.activeGap = null;
+    let low = 0;
+    let high = points.length - 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (points[middle].x < x) low = middle + 1;
+      else high = middle;
+    }
+    chart.activeIndex = low > 0 && x - points[low - 1].x <= points[low].x - x ? low - 1 : low;
+  }
+
+  clearChartInspection(chart: ChartState): void {
+    chart.activeIndex = null;
+    chart.activeGap = null;
+  }
+
+  navigateChart(event: KeyboardEvent, chart: ChartState): void {
+    const points = chart.data?.points;
+    if (!points?.length) return;
+    if (event.key === 'Escape') { this.clearChartInspection(chart); return; }
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    chart.activeGap = null;
+    const step = event.key === 'ArrowRight' ? 1 : -1;
+    chart.activeIndex = chart.activeIndex === null
+      ? (step > 0 ? 0 : points.length - 1)
+      : Math.max(0, Math.min(points.length - 1, chart.activeIndex + step));
+  }
+
+  private formatAxisTime(time: number, range: ChartRange): string {
+    const options: Intl.DateTimeFormatOptions = range === '3d'
+      ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+      : range === '30m'
+        ? { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+        : { hour: '2-digit', minute: '2-digit' };
+    return new Intl.DateTimeFormat('en-GB', options).format(new Date(time));
   }
 
   loadBoxBooking(): void {

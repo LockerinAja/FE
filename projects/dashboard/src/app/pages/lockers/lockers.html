@@ -127,11 +127,9 @@
                   <div><dt>Temperature</dt><dd>{{ temperatureLabel(locker.reading, '—') }}</dd></div>
                   <div><dt>Humidity</dt><dd>{{ humidityLabel(locker.reading, '—') }}</dd></div>
                   <div><dt>Booking ID</dt><dd>{{ bookingLoading ? 'Loading…' : currentBooking?.id ?? '—' }}</dd></div>
-                  <div><dt>Customer name</dt><dd>—</dd></div>
                   <div><dt>Started at</dt><dd>{{ formatDate(currentBooking?.startTime) }}</dd></div>
                   <div><dt>Ends at</dt><dd>{{ formatDate(currentBooking?.endTime) }}</dd></div>
                   <div><dt>Remaining time</dt><dd>{{ remainingTime(currentBooking?.endTime) }}</dd></div>
-                  <div><dt>Is for delivery</dt><dd>—</dd></div>
                 </dl>
                 @if (bookingError) { <p class="booking-error">Could not load booking. <button type="button" class="row-link" (click)="loadBoxBooking()">Retry</button></p> }
                 <div class="locker-detail__actions">
@@ -146,33 +144,64 @@
                 </div>
               </div>
               <div class="sensor-charts" aria-label="Sensor history">
-                @if (samplesLoading) {
-                  <p class="sensor-message" role="status">Loading sensor history…</p>
-                } @else if (samplesError && !charts.length) {
-                  <p class="sensor-message">Could not load sensor history. <button class="row-link" type="button" (click)="loadSamples()">Retry</button></p>
-                } @else {
-                  @if (samplesError) { <p class="sensor-message">Sensor history could not be refreshed. <button class="row-link" type="button" (click)="loadSamples()">Retry</button></p> }
-                  @for (chart of charts; track chart.title; let chartIndex = $index) {
-                    <section class="sensor-chart" [attr.aria-label]="chart.title + ' history over the last 30 minutes'">
-                      <div class="sensor-chart__heading"><h3>{{ chart.title }}</h3><span>Last 30 minutes · 30 sec samples</span></div>
-                      @if (chart.points.length) {
-                        <div class="sensor-chart__range"><span>High {{ chart.max }}</span><span>Low {{ chart.min }}</span></div>
-                        <svg class="sensor-chart__plot" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" [attr.aria-label]="chart.title + ' sensor history'">
-                          <defs><linearGradient [attr.id]="'sensor-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1686ed" stop-opacity=".22" /><stop offset="100%" stop-color="#1686ed" stop-opacity="0" /></linearGradient></defs>
-                          <path class="sensor-chart__grid" d="M0 12H100 M0 50H100 M0 88H100" vector-effect="non-scaling-stroke" />
-                          @for (area of chart.areas; track $index) { <path [attr.d]="area" [attr.fill]="'url(#sensor-fill-' + chartIndex + ')'" /> }
-                          <path class="sensor-chart__line" [attr.d]="chart.path" vector-effect="non-scaling-stroke" />
-                          @for (point of chart.points; track $index) {
-                            <circle class="sensor-chart__point" [attr.cx]="point.x" [attr.cy]="point.y" r="1.1"><title>{{ point.label }}</title></circle>
+                @for (chart of charts; track chart.key; let chartIndex = $index) {
+                  <section class="sensor-chart" [attr.aria-label]="chart.title + ' history'">
+                    <div class="sensor-chart__heading"><h3>{{ chart.title }}</h3>
+                      <strong class="sensor-chart__value" aria-live="polite">{{ chart.activeGap ? '-' : (chart.data?.points?.length ? chart.data!.points[chart.activeIndex ?? chart.data!.points.length - 1].value : '-') }}</strong>
+                      @if (chart.activeGap) { <span class="sensor-chart__no-data">No data</span> }
+                    </div>
+                    @if (chart.loading) {
+                      <p class="sensor-chart__empty" role="status">Loading sensor history…</p>
+                    } @else if (chart.error && !chart.data) {
+                      <p class="sensor-chart__empty">Could not load sensor history. <button class="row-link" type="button" (click)="loadSamples(chart)">Retry</button></p>
+                    } @else if (chart.data; as data) {
+                      @if (chart.error) { <p class="sensor-message">Could not refresh. <button class="row-link" type="button" (click)="loadSamples(chart)">Retry</button></p> }
+                      @if (data.points.length) {
+                        <div class="sensor-chart__plot-wrap" tabindex="0" role="group" [attr.aria-label]="chart.title + ' sensor history. Use left and right arrow keys to inspect readings.'" (pointermove)="inspectChart($event, chart)" (pointerdown)="inspectChart($event, chart)" (pointerleave)="clearChartInspection(chart)" (blur)="clearChartInspection(chart)" (keydown)="navigateChart($event, chart)">
+                          <svg class="sensor-chart__plot" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" [attr.aria-label]="chart.title + ' sensor history'">
+                            <defs>
+                              <linearGradient [attr.id]="'sensor-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1686ed" stop-opacity=".22" /><stop offset="100%" stop-color="#1686ed" stop-opacity="0" /></linearGradient>
+                              <linearGradient [attr.id]="'sensor-gap-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bac5cd" stop-opacity=".32" /><stop offset="100%" stop-color="#bac5cd" stop-opacity="0" /></linearGradient>
+                            </defs>
+                            <path class="sensor-chart__grid" d="M0 12H100 M0 50H100 M0 88H100" vector-effect="non-scaling-stroke" />
+                            @for (gap of data.gaps; track $index) {
+                              <path class="sensor-chart__gap-area" [attr.d]="gap.area" [attr.fill]="'url(#sensor-gap-fill-' + chartIndex + ')'" />
+                              <path class="sensor-chart__gap-line" [attr.d]="gap.path" vector-effect="non-scaling-stroke" />
+                            }
+                            @for (area of data.areas; track $index) { <path [attr.d]="area" [attr.fill]="'url(#sensor-fill-' + chartIndex + ')'" /> }
+                            <path class="sensor-chart__line" [attr.d]="data.path" vector-effect="non-scaling-stroke" />
+                          </svg>
+                          @for (point of data.isolated; track $index) {
+                            <span class="sensor-chart__isolated" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span>
                           }
-                        </svg>
-                        <div class="sensor-chart__axis"><span>{{ chartStart }}</span><span>{{ chartEnd }}</span></div>
+                          @if (chart.activeGap; as gap) {
+                            <span class="sensor-chart__crosshair" [style.left.%]="gap.x" aria-hidden="true"></span>
+                            <span class="sensor-chart__tooltip" [style.--point-x]="gap.x + '%'">{{ gap.time }}</span>
+                          } @else if (chart.activeIndex !== null) {
+                            @let point = data.points[chart.activeIndex];
+                            <span class="sensor-chart__crosshair" [style.left.%]="point.x" aria-hidden="true"></span>
+                            <span class="sensor-chart__point" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span>
+                            <span class="sensor-chart__tooltip" [style.--point-x]="point.x + '%'">{{ point.time }}</span>
+                          }
+                        </div>
+                        <div class="sensor-chart__axis" aria-hidden="true">
+                          <span class="sensor-chart__endpoint sensor-chart__endpoint--start">{{ chart.startLabel }}</span>
+                          @if (chart.endLabel) { <span class="sensor-chart__endpoint sensor-chart__endpoint--end">{{ chart.endLabel }}</span> }
+                          @for (tick of chart.ticks; track $index; let last = $last; let first = $first) {
+                            <span class="sensor-chart__tick" [style.left.%]="tick.position"><span class="sensor-chart__tick-label" [class.sensor-chart__tick-label--first]="first" [class.sensor-chart__tick-label--last]="last">{{ tick.label }}</span></span>
+                          }
+                        </div>
                       } @else {
-                        <p class="sensor-chart__empty">No readings in the last 30 minutes.</p>
+                        <p class="sensor-chart__empty">No readings in the last {{ rangeFor(chart).label }}.</p>
                       }
-                    </section>
-                  }
+                    }
+                  </section>
                 }
+                <div class="sensor-chart__ranges" role="group" aria-label="Sensor history range">
+                  @for (range of chartRanges; track range.value) {
+                    <button type="button" [attr.aria-pressed]="selectedRange === range.value" (click)="changeChartRange(range.value)">{{ range.value }}</button>
+                  }
+                </div>
               </div>
             </div>
           </section>

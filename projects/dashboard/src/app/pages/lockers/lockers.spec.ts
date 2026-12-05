@@ -27,9 +27,120 @@ describe('My Lockers', () => {
       expect(boxSamples).toHaveBeenCalledTimes(1);
       const line = fixture.nativeElement.querySelector('.sensor-chart__line') as SVGPathElement;
       expect(line.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+      const gaps = fixture.nativeElement.querySelectorAll('.sensor-chart__gap-line');
+      expect(gaps).toHaveLength(2);
+      expect(fixture.nativeElement.querySelectorAll('.sensor-chart__gap-area')).toHaveLength(2);
+      expect(gaps[0].getAttribute('d')).toMatch(/^M [\d.]+ [\d.]+ L [\d.]+ [\d.]+$/);
+      expect(fixture.nativeElement.querySelector('.sensor-chart__gap-outline')).toBeNull();
+      const chart = fixture.nativeElement.querySelector('.sensor-chart') as HTMLElement;
+      const plot = chart.querySelector('.sensor-chart__plot-wrap') as HTMLElement;
+      vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect);
+      plot.dispatchEvent(new MouseEvent('pointermove', { clientX: 12 }));
+      fixture.detectChanges();
+      expect(chart.querySelector('.sensor-chart__value')?.textContent?.trim()).toBe('-');
+      expect(chart.querySelector('.sensor-chart__no-data')?.textContent).toContain('No data');
+      expect(plot.querySelector('.sensor-chart__tooltip')?.textContent).toMatch(/\d{2}:\d{2}:\d{2}/);
+      expect(plot.querySelector('.sensor-chart__crosshair')).not.toBeNull();
+      expect(plot.querySelector('.sensor-chart__point')).toBeNull();
+      plot.dispatchEvent(new MouseEvent('pointermove', { clientX: 0 }));
+      fixture.detectChanges();
+      expect(chart.querySelector('.sensor-chart__value')?.textContent?.trim()).toBe('4.0°C');
+      expect(chart.querySelector('.sensor-chart__no-data')).toBeNull();
+      plot.dispatchEvent(new Event('pointerleave'));
+      fixture.detectChanges();
+      expect(chart.querySelector('.sensor-chart__value')?.textContent?.trim()).toBe('5.0°C');
       vi.advanceTimersByTime(30_000);
       expect(boxSamples).toHaveBeenCalledTimes(2);
       expect(boxSamples.mock.calls[1][0]).toBe('box-a');
+      fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('updates both history windows and tick spacing from one range selector', () => {
+    const boxSamples = vi.fn((_boxId: string, _from: string, _to: string) => of([
+      { ts: new Date(Date.now() - 30_000).toISOString(), temperatureC: 4, humidityPct: 50 },
+    ]));
+    TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+      overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status: 'AVAILABLE', reading: null }] }] }),
+      boxBooking: () => of(null), boxSamples, partnerEvents$: new Subject(),
+    } }] });
+    const fixture = TestBed.createComponent(Lockers);
+    fixture.detectChanges();
+    const charts = fixture.nativeElement.querySelectorAll('.sensor-chart') as NodeListOf<HTMLElement>;
+    const rangeGroup = fixture.nativeElement.querySelector('.sensor-chart__ranges') as HTMLElement;
+    const buttons = rangeGroup.querySelectorAll<HTMLButtonElement>('button');
+    expect(fixture.nativeElement.querySelectorAll('.sensor-chart__ranges')).toHaveLength(1);
+    for (const [range, duration, tick] of [
+      ['30m', 30 * 60_000, 30_000],
+      ['6h', 6 * 3_600_000, 5 * 60_000],
+      ['24h', 24 * 3_600_000, 30 * 60_000],
+      ['3d', 3 * 24 * 3_600_000, 3_600_000],
+    ] as const) {
+      const previousCalls = boxSamples.mock.calls.length;
+      [...buttons].find((button) => button.textContent?.trim() === range)!.click();
+      fixture.detectChanges();
+      expect(boxSamples.mock.calls.length - previousCalls).toBe(range === '30m' ? 0 : 1);
+      const [, from, to] = boxSamples.mock.calls.at(-1)!;
+      expect(Date.parse(to) - Date.parse(from)).toBe(duration);
+      const tickCount = charts[0].querySelectorAll('.sensor-chart__tick').length;
+      if (range === '3d') expect(tickCount).toBeLessThanOrEqual(1);
+      else expect(tickCount).toBe(1);
+      if (range === '3d') {
+        const labels = [...charts[0].querySelectorAll('.sensor-chart__tick-label')].map((item) => item.textContent?.trim()).filter(Boolean);
+        expect(labels.every((label) => label?.endsWith(':00'))).toBe(true);
+      }
+      expect(charts[0].textContent).not.toContain(' ticks');
+      const plot = charts[0].querySelector('.sensor-chart__plot-wrap')!;
+      plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      fixture.detectChanges();
+      const hoverTime = plot.querySelector('.sensor-chart__tooltip')?.textContent?.trim() ?? '';
+      expect(hoverTime).toMatch(range === '30m' ? /\d{2}:\d{2}:\d{2}$/ : /\d{2}:\d{2}$/);
+      if (range !== '30m') expect(hoverTime).not.toMatch(/\d{2}:\d{2}:\d{2}$/);
+      plot.dispatchEvent(new Event('blur'));
+      fixture.detectChanges();
+      expect(rangeGroup.querySelector('[aria-pressed="true"]')?.textContent?.trim()).toBe(range);
+      expect(charts[1].querySelectorAll('.sensor-chart__tick').length).toBe(tickCount);
+    }
+    expect(fixture.nativeElement.querySelector('.sensor-chart__point')).toBeNull();
+    fixture.destroy();
+  });
+
+  it('starts new history on the left and shows the nearest reading on hover or keyboard', () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+        overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status: 'AVAILABLE', reading: null }] }] }),
+        boxBooking: () => of(null),
+        boxSamples: () => of([
+          { ts: new Date(now - 60_000).toISOString(), temperatureC: 24.5, humidityPct: 60 },
+          { ts: new Date(now - 30_000).toISOString(), temperatureC: 25, humidityPct: 62 },
+        ]),
+        partnerEvents$: new Subject(),
+      } }] });
+      const fixture = TestBed.createComponent(Lockers);
+      fixture.detectChanges();
+      const charts = fixture.nativeElement.querySelectorAll('.sensor-chart') as NodeListOf<HTMLElement>;
+      const plot = charts[0].querySelector('.sensor-chart__plot-wrap') as HTMLElement;
+      const line = plot.querySelector('.sensor-chart__line')!;
+      expect(line.getAttribute('d')).toMatch(/^M 0\.00 .* L 100\.00 /);
+      expect(charts[0].querySelectorAll('.sensor-chart__endpoint')).toHaveLength(2);
+      expect(plot.querySelector('.sensor-chart__point')).toBeNull();
+      vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect);
+      plot.dispatchEvent(new MouseEvent('pointermove', { clientX: 295 }));
+      fixture.detectChanges();
+      expect(charts[0].querySelector('.sensor-chart__value')?.textContent).toContain('25.0°C');
+      expect(plot.querySelector('.sensor-chart__tooltip')?.textContent).not.toContain('°C');
+      expect(plot.querySelector('.sensor-chart__crosshair')).not.toBeNull();
+      expect(charts[1].querySelector('.sensor-chart__tooltip')).toBeNull();
+      plot.dispatchEvent(new Event('pointerleave'));
+      fixture.detectChanges();
+      expect(plot.querySelector('.sensor-chart__tooltip')).toBeNull();
+      plot.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+      fixture.detectChanges();
+      expect(charts[0].querySelector('.sensor-chart__value')?.textContent).toContain('24.5°C');
       fixture.destroy();
     } finally {
       vi.useRealTimers();
@@ -88,13 +199,13 @@ describe('My Lockers', () => {
     const overview = {
       locations: [{
         id: 'location-a', name: 'Campus Locker', address: 'Campus',
-        boxes: [{ id: 'box-a', label: 'Box 1', status: 'OFFLINE', reading: null }],
+        boxes: [{ id: 'box-a', label: 'Box 1', status: 'OFFLINE', reading: { temperatureC: 24.2, humidityPct: 60.4, doorOpen: false, objectPresent: false } }],
       }],
     };
     fixture.detectChanges();
     http.expectOne(`${api}/partner/overview`).flush(overview);
     http.expectOne(`${api}/partner/boxes/box-a/booking`).flush({
-      id: 'booking-a', status: 'OVERDUE', mode: 'COOLING',
+      id: 'booking-a', deliveryPinIssued: true, deliveryPinUsed: false, status: 'OVERDUE', mode: 'COOLING',
       startTime: '2026-11-15T04:00:00Z', endTime: '2026-11-15T05:00:00Z',
     });
     http.expectOne((request) => request.url === `${api}/partner/boxes/box-a/samples`).flush([
@@ -103,15 +214,18 @@ describe('My Lockers', () => {
     ]);
     fixture.detectChanges();
     expect(view.querySelector('.locker-detail h2')?.textContent).toContain('Locker 1');
-    expect([...view.querySelectorAll('.locker-detail dt')].map((item) => item.textContent?.trim())).toEqual(['Door status', 'Contains package', 'Temperature', 'Humidity', 'Booking ID', 'Customer name', 'Started at', 'Ends at', 'Remaining time', 'Is for delivery']);
+    expect([...view.querySelectorAll('.locker-detail dt')].map((item) => item.textContent?.trim())).toEqual(['Door status', 'Contains package', 'Temperature', 'Humidity', 'Booking ID', 'Started at', 'Ends at', 'Remaining time']);
     expect([...view.querySelectorAll('.locker-detail__actions button')].map((item) => item.textContent?.trim())).toEqual(['Force unlock', 'Deactivate']);
     expect(view.textContent).toContain('booking-a');
+    const row = (label: string) => [...view.querySelectorAll('.locker-details-list > div')].find((item) => item.querySelector('dt')?.textContent?.trim() === label)?.querySelector('dd')?.textContent?.trim();
+    expect(row('Temperature')).toBe('24.2°C');
+    expect(row('Humidity')).toBe('60.4%');
     expect(view.querySelector('.locker-tile')).toBeNull();
     expect(view.querySelector('.locker-overview .locker-summary')).not.toBeNull();
     expect(view.querySelector('.locker-detail')).not.toBeNull();
     expect(view.querySelectorAll('.sensor-chart__line')).toHaveLength(2);
-    expect(view.textContent).toContain('High 5.0°C');
-    expect(view.textContent).toContain('High 52.0%');
+    expect(view.querySelectorAll('.sensor-chart__value')[0].textContent).toContain('5.0°C');
+    expect(view.querySelectorAll('.sensor-chart__value')[1].textContent).toContain('52.0%');
 
     const deactivate = [...view.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Deactivate')!;
     expect(deactivate.disabled).toBe(false);

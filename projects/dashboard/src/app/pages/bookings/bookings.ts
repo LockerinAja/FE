@@ -104,6 +104,8 @@ export class Bookings implements OnInit, OnDestroy {
     }).format(new Date(value));
   }
 
+  lockerLabel(label: string): string { return label.replace(/^\s*box\b/i, 'Locker'); }
+
   statusLabel(status: BookingStatus | string): string {
     return status.toLowerCase().replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
   }

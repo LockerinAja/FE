@@ -145,10 +145,15 @@ describe('Booking', () => {
     fixture = TestBed.createComponent(Booking);
     await render();
     expect(boxStream).toHaveBeenCalledWith('box-a', expect.any(Function));
-    boxEvents.next({ type: 'reading', data: { temperatureC: 4, humidityPct: 51 } });
+    expect(button('Turn cooler off')).toBeUndefined();
+    boxEvents.next({ type: 'reading', data: { temperatureC: 4, humidityPct: 51, coolerOn: false } });
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('4 °C');
     expect(fixture.nativeElement.textContent).toContain('51%');
+    expect(button('Turn cooler off')).toBeUndefined();
+
+    boxEvents.next({ type: 'reading', data: { temperatureC: 4, humidityPct: 51, coolerOn: true } });
+    fixture.detectChanges();
 
     button('Turn cooler off')!.click();
     fixture.detectChanges();
@@ -168,6 +173,19 @@ describe('Booking', () => {
     await render();
     expect(boxEvents.observed).toBe(false);
     expect(fixture.nativeElement.textContent).not.toContain('Locker readings');
+  });
+
+  it('shows the command error and keeps the cooler action available after failure', async () => {
+    backendBooking = sampleBooking(-15, 15);
+    fixture = TestBed.createComponent(Booking);
+    await render();
+    boxEvents.next({ type: 'reading', data: { coolerOn: true } });
+    fixture.detectChanges();
+    button('Turn cooler off')!.click();
+    userEvents.next({ type: 'command_result', data: { commandId: 'cooler-a', state: 'FAILED', error: 'timeout' } });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('timeout');
+    expect(button('Turn cooler off')).toBeDefined();
   });
 
   function button(label: string): HTMLButtonElement | undefined {

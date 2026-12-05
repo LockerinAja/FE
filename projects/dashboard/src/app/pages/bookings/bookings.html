@@ -55,7 +55,7 @@
         <tbody>
           @for (booking of filteredBookings; track booking.id) {
             <tr>
-              <td><strong>{{ booking.id }}</strong></td><td>{{ booking.locationName }}</td><td>{{ booking.boxLabel }}</td>
+              <td><strong>{{ booking.id }}</strong></td><td>{{ booking.locationName }}</td><td>{{ lockerLabel(booking.boxLabel) }}</td>
               <td>{{ formatDateTime(booking.startTime) }}</td><td>{{ formatDateTime(booking.endTime) }}</td><td>{{ booking.durationMin }} min</td>
               <td><span class="type-label" [class.type-label--cooling]="booking.mode === 'COOLING'">{{ booking.mode }}</span></td>
               <td><span [class]="'status-badge status-badge--' + booking.status.toLowerCase().replace('_', '-')"><i></i>{{ statusLabel(booking.status) }}</span></td>
@@ -81,7 +81,7 @@
       <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="booking-detail-title" (click)="$event.stopPropagation()">
         <button class="dialog-card__close" type="button" aria-label="Close" (click)="selectedBooking = null">×</button>
         <p class="dialog-card__eyebrow">BOOKING DETAILS</p><h2 id="booking-detail-title">{{ booking.id }}</h2>
-        <dl><div><dt>Location</dt><dd>{{ booking.locationName }}</dd></div><div><dt>Locker</dt><dd>{{ booking.boxLabel }} · {{ booking.mode }}</dd></div><div><dt>Start</dt><dd>{{ formatDateTime(booking.startTime) }}</dd></div><div><dt>End</dt><dd>{{ formatDateTime(booking.endTime) }}</dd></div><div><dt>Duration</dt><dd>{{ booking.durationMin }} minutes</dd></div><div><dt>Status</dt><dd>{{ statusLabel(booking.status) }}</dd></div><div><dt>Delivery PIN</dt><dd>{{ booking.deliveryPinIssued ? (booking.deliveryPinUsed ? 'Used' : 'Issued') : 'Not issued' }}</dd></div></dl>
+        <dl><div><dt>Location</dt><dd>{{ booking.locationName }}</dd></div><div><dt>Locker</dt><dd>{{ lockerLabel(booking.boxLabel) }} · {{ booking.mode }}</dd></div><div><dt>Start</dt><dd>{{ formatDateTime(booking.startTime) }}</dd></div><div><dt>End</dt><dd>{{ formatDateTime(booking.endTime) }}</dd></div><div><dt>Duration</dt><dd>{{ booking.durationMin }} minutes</dd></div><div><dt>Status</dt><dd>{{ statusLabel(booking.status) }}</dd></div><div><dt>Delivery PIN</dt><dd>{{ booking.deliveryPinIssued ? (booking.deliveryPinUsed ? 'Used' : 'Issued') : 'Not issued' }}</dd></div></dl>
         <p class="dialog-card__note">Booking details are returned by the partner API. Customer identity and revenue are not included in its contract.</p>
       </section>
     </div>
