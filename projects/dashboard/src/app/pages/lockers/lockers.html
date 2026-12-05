@@ -163,7 +163,7 @@
                               <linearGradient [attr.id]="'sensor-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1686ed" stop-opacity=".22" /><stop offset="100%" stop-color="#1686ed" stop-opacity="0" /></linearGradient>
                               <linearGradient [attr.id]="'sensor-gap-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#bac5cd" stop-opacity=".32" /><stop offset="100%" stop-color="#bac5cd" stop-opacity="0" /></linearGradient>
                             </defs>
-                            <path class="sensor-chart__grid" d="M0 12H100 M0 50H100 M0 88H100" vector-effect="non-scaling-stroke" />
+                            <path class="sensor-chart__grid" d="M0 12H100 M0 31H100 M0 50H100 M0 69H100 M0 88H100" vector-effect="non-scaling-stroke" />
                             @for (gap of data.gaps; track $index) {
                               <path class="sensor-chart__gap-area" [attr.d]="gap.area" [attr.fill]="'url(#sensor-gap-fill-' + chartIndex + ')'" />
                               <path class="sensor-chart__gap-line" [attr.d]="gap.path" vector-effect="non-scaling-stroke" />
@@ -171,6 +171,11 @@
                             @for (area of data.areas; track $index) { <path [attr.d]="area" [attr.fill]="'url(#sensor-fill-' + chartIndex + ')'" /> }
                             <path class="sensor-chart__line" [attr.d]="data.path" vector-effect="non-scaling-stroke" />
                           </svg>
+                          <div class="sensor-chart__y-axis" aria-hidden="true">
+                            @for (tick of data.yTicks; track $index) {
+                              <span class="sensor-chart__y-label" [style.top.%]="tick.position">{{ tick.label }}</span>
+                            }
+                          </div>
                           @for (point of data.isolated; track $index) {
                             <span class="sensor-chart__isolated" [style.left.%]="point.x" [style.top.%]="point.y" aria-hidden="true"></span>
                           }

@@ -12,7 +12,7 @@ type ChartRange = '30m' | '6h' | '24h' | '3d';
 interface ChartRangeOption { value: ChartRange; label: string; duration: number; tick: number; tickLabel: string; }
 
 interface SensorPoint { x: number; y: number; value: string; time: string; }
-interface SensorChart { start: number; end: number; title: string; unit: string; path: string; areas: string[]; points: SensorPoint[]; isolated: SensorPoint[]; gaps: { start: number; end: number; path: string; area: string }[]; }
+interface SensorChart { start: number; end: number; title: string; unit: string; path: string; areas: string[]; points: SensorPoint[]; yTicks: { position: number; label: string }[]; isolated: SensorPoint[]; gaps: { start: number; end: number; path: string; area: string }[]; }
 interface ChartState { key: SensorKey; title: string; unit: string; range: ChartRange; data: SensorChart | null; ticks: { position: number; label: string }[]; loading: boolean; error: boolean; activeIndex: number | null; activeGap: { x: number; time: string } | null; startLabel: string; endLabel: string; }
 
 @Component({
@@ -233,6 +233,10 @@ export class Lockers implements OnInit, OnDestroy {
     const min = values.length ? Math.min(...values) : 0;
     const max = values.length ? Math.max(...values) : 0;
     const padding = Math.max((max - min) * .15, 1);
+    const yTicks = Array.from({ length: 5 }, (_, index) => ({
+      position: 12 + index * 19,
+      label: `${(max + padding - (max - min + 2 * padding) * index / 4).toFixed(1)}${unit}`,
+    }));
     let previous = 0;
     const points = valid.map((sample) => {
       const time = Date.parse(sample.ts);
@@ -255,7 +259,7 @@ export class Lockers implements OnInit, OnDestroy {
         area: `M ${points[index - 1].x} ${points[index - 1].y} L ${point.x} ${point.y} L ${point.x} 100 L ${points[index - 1].x} 100 Z`,
       }] : []);
     const isolated = segments.filter((segment) => segment.length === 1).map((segment) => segment[0]);
-    return { start, end, title, unit, points, isolated, areas, gaps,
+    return { start, end, title, unit, points, yTicks, isolated, areas, gaps,
       path: points.map((point, i) => `${i === 0 || point.breakBefore ? 'M' : 'L'} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(' ') };
   }
 

@@ -32,7 +32,13 @@ describe('My Lockers', () => {
       expect(fixture.nativeElement.querySelectorAll('.sensor-chart__gap-area')).toHaveLength(2);
       expect(gaps[0].getAttribute('d')).toMatch(/^M [\d.]+ [\d.]+ L [\d.]+ [\d.]+$/);
       expect(fixture.nativeElement.querySelector('.sensor-chart__gap-outline')).toBeNull();
-      const chart = fixture.nativeElement.querySelector('.sensor-chart') as HTMLElement;
+      const charts = fixture.nativeElement.querySelectorAll('.sensor-chart') as NodeListOf<HTMLElement>;
+      const chart = charts[0];
+      const temperatureScale = [...chart.querySelectorAll('.sensor-chart__y-label')].map((label) => label.textContent?.trim());
+      const humidityScale = [...charts[1].querySelectorAll('.sensor-chart__y-label')].map((label) => label.textContent?.trim());
+      expect(temperatureScale).toHaveLength(5);
+      expect([temperatureScale[0], temperatureScale[2], temperatureScale[4]]).toEqual(['6.0°C', '4.5°C', '3.0°C']);
+      expect([humidityScale[0], humidityScale[2], humidityScale[4]]).toEqual(['53.0%', '51.0%', '49.0%']);
       const plot = chart.querySelector('.sensor-chart__plot-wrap') as HTMLElement;
       vi.spyOn(plot, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 300 } as DOMRect);
       plot.dispatchEvent(new MouseEvent('pointermove', { clientX: 12 }));
