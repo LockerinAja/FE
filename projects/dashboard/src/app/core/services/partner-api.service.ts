@@ -37,6 +37,11 @@ export interface PartnerLocation {
   boxes: PartnerBox[];
 }
 export interface PartnerOverview { locations: PartnerLocation[]; }
+export interface BoxSample {
+  ts: string;
+  temperatureC: number | null;
+  humidityPct: number | null;
+}
 export interface PartnerBooking {
   id: string;
   locationId: string;
@@ -76,6 +81,9 @@ export class PartnerApiService {
   overview(): Observable<PartnerOverview> { return this.get<PartnerOverview>('/partner/overview'); }
   boxBooking(boxId: string): Observable<BookingDto | null> {
     return this.get<BookingDto | null>(`/partner/boxes/${boxId}/booking`);
+  }
+  boxSamples(boxId: string, from: string, to: string): Observable<BoxSample[]> {
+    return this.get<BoxSample[]>(`/partner/boxes/${boxId}/samples`, new HttpParams().set('from', from).set('to', to));
   }
 
   getCommand(commandId: string): Observable<CommandOutcome> {

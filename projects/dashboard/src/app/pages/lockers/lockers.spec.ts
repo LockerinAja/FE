@@ -10,13 +10,40 @@ import { PartnerAuthService } from '../../core/services/partner-auth.service';
 import { Lockers } from './lockers';
 
 describe('My Lockers', () => {
+  it('refreshes actual sensor history every 30 seconds and breaks lines across missing readings', () => {
+    vi.useFakeTimers();
+    try {
+      const now = Date.now();
+      const boxSamples = vi.fn((_boxId: string, _from: string, _to: string) => of([
+        { ts: new Date(now - 180_000).toISOString(), temperatureC: 4, humidityPct: 50 },
+        { ts: new Date(now - 30_000).toISOString(), temperatureC: 5, humidityPct: 52 },
+      ]));
+      TestBed.configureTestingModule({ imports: [Lockers], providers: [{ provide: PartnerApiService, useValue: {
+        overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status: 'AVAILABLE', reading: null }] }] }),
+        boxBooking: () => of(null), boxSamples, partnerEvents$: new Subject(),
+      } }] });
+      const fixture = TestBed.createComponent(Lockers);
+      fixture.detectChanges();
+      expect(boxSamples).toHaveBeenCalledTimes(1);
+      const line = fixture.nativeElement.querySelector('.sensor-chart__line') as SVGPathElement;
+      expect(line.getAttribute('d')?.match(/M/g)).toHaveLength(2);
+      vi.advanceTimersByTime(30_000);
+      expect(boxSamples).toHaveBeenCalledTimes(2);
+      expect(boxSamples.mock.calls[1][0]).toBe('box-a');
+      fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('updates the lock and in-use icons from device readings and box status events', () => {
     const events = new Subject<PartnerStreamEvent>();
     TestBed.configureTestingModule({
       imports: [Lockers],
       providers: [{ provide: PartnerApiService, useValue: {
-        overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status: 'OFFLINE', reading: null }] }] }),
+        overview: () => of({ locations: [{ id: 'campus', boxes: [{ id: 'box-a', label: 'Box 1', status: 'OFFLINE', reading: null }, { id: 'box-b', label: 'Box 2', status: 'AVAILABLE', reading: null }] }] }),
         boxBooking: () => of(null),
+        boxSamples: () => of([]),
         partnerEvents$: events,
       } }],
     });
@@ -46,42 +73,7 @@ describe('My Lockers', () => {
     expect(tile.querySelector('[aria-label="Contains package"]')).toBeNull();
   });
 
-  it.each([
-    { status: 'AVAILABLE', label: 'Set maintenance', enabled: true },
-    { status: 'MAINTENANCE', label: 'Clear maintenance', enabled: false },
-  ])('sends the contract payload for $label', ({ status, label, enabled }) => {
-    TestBed.configureTestingModule({
-      imports: [Lockers],
-      providers: [
-        provideHttpClient(), provideHttpClientTesting(),
-        { provide: PartnerAuthService, useValue: {} },
-      ],
-    });
-    const http = TestBed.inject(HttpTestingController);
-    const api = environment.apiUrl;
-    const fixture = TestBed.createComponent(Lockers);
-    const view = fixture.nativeElement as HTMLElement;
-    fixture.detectChanges();
-    http.expectOne(`${api}/partner/overview`).flush({
-      locations: [{ id: 'location-a', name: 'Campus Locker', boxes: [{ id: 'box-a', label: 'Locker A', status, reading: null }] }],
-    });
-    http.expectOne(`${api}/partner/boxes/box-a/booking`).flush(null, { status: 204, statusText: 'No Content' });
-    fixture.detectChanges();
-    [...view.querySelectorAll('button')].find((button) => button.textContent?.trim() === label)!.click();
-    fixture.detectChanges();
-
-    const endpoint = `${api}/partner/boxes/box-a/maintenance`;
-    http.expectNone(endpoint);
-    [...view.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Send command')!.click();
-    const request = http.expectOne({ url: endpoint, method: 'POST' });
-    expect(request.request.body).toEqual({ enabled });
-    request.flush({ code: 'device_offline' }, { status: 409, statusText: 'Conflict' });
-    fixture.detectChanges();
-    expect(view.querySelector('[role="status"]')?.textContent).toContain('The locker is offline.');
-    http.verify();
-  });
-
-  it('shows booking details, handles 204, and confirms an offline reset through the command status API', async () => {
+  it('shows the requested fields and confirms deactivation through the command status API', async () => {
     TestBed.configureTestingModule({
       imports: [Lockers],
       providers: [
@@ -96,7 +88,7 @@ describe('My Lockers', () => {
     const overview = {
       locations: [{
         id: 'location-a', name: 'Campus Locker', address: 'Campus',
-        boxes: [{ id: 'box-a', label: 'Locker A', status: 'OFFLINE', reading: null }],
+        boxes: [{ id: 'box-a', label: 'Box 1', status: 'OFFLINE', reading: null }],
       }],
     };
     fixture.detectChanges();
@@ -105,18 +97,30 @@ describe('My Lockers', () => {
       id: 'booking-a', status: 'OVERDUE', mode: 'COOLING',
       startTime: '2026-11-15T04:00:00Z', endTime: '2026-11-15T05:00:00Z',
     });
+    http.expectOne((request) => request.url === `${api}/partner/boxes/box-a/samples`).flush([
+      { ts: new Date(Date.now() - 60_000).toISOString(), temperatureC: 4, humidityPct: 51 },
+      { ts: new Date(Date.now() - 30_000).toISOString(), temperatureC: 5, humidityPct: 52 },
+    ]);
     fixture.detectChanges();
-    expect(view.textContent).toContain('Overdue · Cooling');
+    expect(view.querySelector('.locker-detail h2')?.textContent).toContain('Locker 1');
+    expect([...view.querySelectorAll('.locker-detail dt')].map((item) => item.textContent?.trim())).toEqual(['Door status', 'Contains package', 'Temperature', 'Humidity', 'Booking ID', 'Customer name', 'Started at', 'Ends at', 'Remaining time', 'Is for delivery']);
+    expect([...view.querySelectorAll('.locker-detail__actions button')].map((item) => item.textContent?.trim())).toEqual(['Force unlock', 'Deactivate']);
     expect(view.textContent).toContain('booking-a');
+    expect(view.querySelector('.locker-tile')).toBeNull();
+    expect(view.querySelector('.locker-overview .locker-summary')).not.toBeNull();
+    expect(view.querySelector('.locker-detail')).not.toBeNull();
+    expect(view.querySelectorAll('.sensor-chart__line')).toHaveLength(2);
+    expect(view.textContent).toContain('High 5.0°C');
+    expect(view.textContent).toContain('High 52.0%');
 
-    const reset = [...view.querySelectorAll('button')].find((button) => button.textContent === 'Reset')!;
-    expect(reset.disabled).toBe(false);
+    const deactivate = [...view.querySelectorAll('button')].find((button) => button.textContent?.trim() === 'Deactivate')!;
+    expect(deactivate.disabled).toBe(false);
     vi.useFakeTimers();
     try {
-      reset.click();
+      deactivate.click();
       fixture.detectChanges();
       [...view.querySelectorAll('button')].find((button) => button.textContent === 'Send command')!.click();
-      http.expectOne({ url: `${api}/partner/boxes/box-a/reset`, method: 'POST' }).flush(
+      http.expectOne({ url: `${api}/partner/boxes/box-a/deactivate`, method: 'POST' }).flush(
         { commandId: 'reset-a' }, { status: 202, statusText: 'Accepted' },
       );
       fixture.detectChanges();
@@ -127,7 +131,7 @@ describe('My Lockers', () => {
       http.expectOne(`${api}/partner/boxes/box-a/booking`).flush(null, { status: 204, statusText: 'No Content' });
       fixture.detectChanges();
       expect(view.textContent).toContain('Command completed.');
-      expect(view.textContent).toContain('No active booking');
+      expect(view.querySelector('.locker-detail')?.textContent).not.toContain('booking-a');
       http.verify();
     } finally {
       vi.useRealTimers();

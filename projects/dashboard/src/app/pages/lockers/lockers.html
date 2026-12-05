@@ -16,7 +16,6 @@
             }
           </select>
         }
-        <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate-all')" [disabled]="!lockers.length || commandPending">Deactivate all lockers</button>
       </div>
     }
   </header>
@@ -35,113 +34,7 @@
 
   @if (selectedLocation; as location) {
     <div class="lockers-grid">
-      <section class="locker-map" aria-label="Live locker status">
-        @if (lockers.length > 1) {
-          <div class="locker-filters">
-            <input type="search" [(ngModel)]="searchTerm" aria-label="Search lockers" placeholder="Search lockers" />
-            <select [(ngModel)]="selectedStatus" aria-label="Filter lockers by status">
-              <option value="ALL">All status</option>
-              @for (status of lockerStatuses; track status) {
-                <option [value]="status">{{ statusLabel(status) }}</option>
-              }
-            </select>
-          </div>
-        }
-        <div class="locker-map__cards">
-          @for (locker of filteredLockers; track locker.id) {
-            <button
-              type="button"
-              class="locker-tile"
-              [class.locker-tile--single]="lockers.length === 1"
-              [class.locker-tile--inactive]="['OFFLINE', 'DEACTIVATED', 'MAINTENANCE'].includes(locker.status)"
-              [attr.aria-pressed]="selectedLocker?.id === locker.id"
-              (click)="selectLocker(locker)"
-            >
-              <span class="locker-tile__heading">
-                <strong>{{ locker.label }}</strong>
-                <span class="locker-tile__icons">
-                  @if (locker.status === 'IN_USE') {
-                    <svg class="locker-tile__package" viewBox="0 0 20 20" role="img" aria-label="Contains package">
-                      <path d="m10 2.5 7 4v7l-7 4-7-4v-7Zm-7 4 7 4 7-4m-7 4v7m-3.5-13 7 4" />
-                    </svg>
-                  }
-                  @if (locker.reading; as reading) {
-                    <svg class="locker-tile__lock" [class.locker-tile__lock--open]="!reading.locked" viewBox="0 0 20 20" role="img" [attr.aria-label]="(locker.status === 'OFFLINE' ? 'Last reported: ' : '') + (reading.locked ? 'Locked' : 'Unlocked')">
-                      <path class="locker-tile__lock-body" fill-rule="evenodd" d="M5 8.5h10a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 15 17H5a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 5 8.5Zm5 2.8a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z" />
-                      @if (reading.locked) { <path d="M6 9V6a4 4 0 1 1 8 0v3" /> }
-                      @else { <path d="M6 9V6a4 4 0 0 1 7.4-2" /> }
-                    </svg>
-                  }
-                </span>
-              </span>
-              <span class="status-badge" [attr.data-status]="locker.status">{{ statusLabel(locker.status) }}</span>
-              @if (locker.reading; as reading) {
-                <span class="locker-tile__reading">{{ temperatureLabel(reading, '—') }} · {{ humidityLabel(reading, '—') }}</span>
-              }
-              @if (locker.currentBookingId; as bookingId) {
-                <span class="locker-tile__booking" [title]="bookingId">{{ bookingId }}</span>
-              }
-            </button>
-          } @empty {
-            <p class="dashboard-loading">{{ lockers.length ? 'No lockers match your filters.' : 'No lockers are assigned to this location yet.' }}</p>
-          }
-        </div>
-      </section>
-
-      <div class="locker-sidebar">
-        @if (selectedLocker; as locker) {
-          <section class="panel locker-detail" aria-label="Selected locker">
-            <header class="locker-detail__heading">
-              <h2>{{ locker.label }}</h2>
-              <span class="status-badge" [attr.data-status]="locker.status">{{ statusLabel(locker.status) }}</span>
-            </header>
-            <p class="locker-detail__device">Locker ID {{ locker.id }}</p>
-
-            <div class="locker-detail__actions">
-              <button class="outline-button outline-button--danger" type="button" (click)="requestAction('unlock')" [disabled]="commandPending || locker.status === 'OFFLINE'">Force unlock</button>
-              @if (locker.status === 'DEACTIVATED') {
-                <button class="outline-button" type="button" (click)="requestAction('activate')" [disabled]="commandPending">Activate</button>
-              } @else {
-                <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate')" [disabled]="commandPending">Deactivate</button>
-              }
-              <button class="outline-button" type="button" (click)="requestAction('reset')" [disabled]="commandPending">Reset</button>
-              @if (locker.status === 'MAINTENANCE') {
-                <button class="outline-button" type="button" (click)="requestAction('maintenance-off')" [disabled]="commandPending">Clear maintenance</button>
-              } @else {
-                <button class="outline-button" type="button" (click)="requestAction('maintenance-on')" [disabled]="commandPending || locker.status === 'OFFLINE'">Set maintenance</button>
-              }
-              @if (locker.hasCooler && locker.reading?.coolerOn) {
-                <button class="outline-button" type="button" (click)="requestAction('cooler-off')" [disabled]="commandPending">Cooler off</button>
-              }
-            </div>
-
-            <dl class="locker-details-list">
-              <div><dt>Door</dt><dd>{{ locker.reading ? (locker.reading.doorOpen ? 'Open' : 'Closed') : 'No reading' }}</dd></div>
-              <div><dt>Lock</dt><dd>{{ locker.reading ? (locker.reading.locked ? 'Locked' : 'Unlocked') : 'No reading' }}</dd></div>
-              <div><dt>Contains package</dt><dd>{{ locker.reading ? (locker.reading.objectPresent ? 'Yes' : 'No') : 'No reading' }}</dd></div>
-              <div><dt>Temperature</dt><dd>{{ temperatureLabel(locker.reading) }}</dd></div>
-              <div><dt>Humidity</dt><dd>{{ humidityLabel(locker.reading) }}</dd></div>
-              <div><dt>Locker type</dt><dd>{{ locker.hasCooler ? 'Cooling' : 'Normal' }}</dd></div>
-              @if (locker.hasCooler) {
-                <div><dt>Cooler</dt><dd>{{ locker.reading ? (locker.reading.coolerOn ? 'On' : 'Off') : 'No reading' }}</dd></div>
-              }
-              @if (bookingLoading) {
-                <div><dt>Current booking</dt><dd role="status">Loading…</dd></div>
-              } @else if (bookingError) {
-                <div><dt>Current booking</dt><dd>Could not load. <button type="button" class="row-link" (click)="loadBoxBooking()">Retry</button></dd></div>
-              } @else if (currentBooking; as booking) {
-                <div><dt>Current booking</dt><dd>{{ statusLabel(booking.status) }} · {{ statusLabel(booking.mode) }}</dd></div>
-                <div><dt>Booking ID</dt><dd>{{ booking.id }}</dd></div>
-                <div><dt>Starts at</dt><dd>{{ formatDate(booking.startTime) }}</dd></div>
-                <div><dt>Ends at</dt><dd>{{ formatDate(booking.endTime) }}</dd></div>
-                <div><dt>Delivery PIN issued</dt><dd>{{ booking.deliveryPinIssued ? 'Yes' : 'No' }}</dd></div>
-              } @else {
-                <div><dt>Current booking</dt><dd>No active booking</dd></div>
-              }
-            </dl>
-          </section>
-        }
-
+      <div class="locker-overview">
         <section class="panel locker-summary" aria-label="Location locker summary">
           <p class="locker-summary__total"><strong>{{ lockers.length }}</strong><span>Total lockers</span></p>
           <dl class="locker-summary__counts">
@@ -159,7 +52,132 @@
               <div><dt>Last latency sample</dt><dd>{{ formatDate(location.latencyTs) }}</dd></div>
             }
           </dl>
+          <button class="outline-button outline-button--danger locker-summary__action" type="button" (click)="requestAction('deactivate-all')" [disabled]="!lockers.length || commandPending">Deactivate all lockers</button>
         </section>
+        @if (lockers.length !== 1) {
+        <section class="locker-map" aria-label="Live locker status">
+          @if (lockers.length > 1) {
+            <div class="locker-filters">
+              <input type="search" [(ngModel)]="searchTerm" aria-label="Search lockers" placeholder="Search lockers" />
+              <select [(ngModel)]="selectedStatus" aria-label="Filter lockers by status">
+                <option value="ALL">All status</option>
+                @for (status of lockerStatuses; track status) {
+                  <option [value]="status">{{ statusLabel(status) }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="locker-map__cards">
+            @for (locker of filteredLockers; track locker.id) {
+              <button
+                type="button"
+                class="locker-tile"
+                [class.locker-tile--inactive]="['OFFLINE', 'DEACTIVATED', 'MAINTENANCE'].includes(locker.status)"
+                [attr.aria-pressed]="selectedLocker?.id === locker.id"
+                (click)="selectLocker(locker)"
+              >
+                <span class="locker-tile__heading">
+                  <strong>{{ lockerLabel(locker.label) }}</strong>
+                  <span class="locker-tile__icons">
+                    @if (locker.status === 'IN_USE') {
+                      <svg class="locker-tile__package" viewBox="0 0 20 20" role="img" aria-label="Contains package">
+                        <path d="m10 2.5 7 4v7l-7 4-7-4v-7Zm-7 4 7 4 7-4m-7 4v7m-3.5-13 7 4" />
+                      </svg>
+                    }
+                    @if (locker.reading; as reading) {
+                      <svg class="locker-tile__lock" [class.locker-tile__lock--open]="!reading.locked" viewBox="0 0 20 20" role="img" [attr.aria-label]="(locker.status === 'OFFLINE' ? 'Last reported: ' : '') + (reading.locked ? 'Locked' : 'Unlocked')">
+                        <path class="locker-tile__lock-body" fill-rule="evenodd" d="M5 8.5h10a1.5 1.5 0 0 1 1.5 1.5v5.5A1.5 1.5 0 0 1 15 17H5a1.5 1.5 0 0 1-1.5-1.5V10A1.5 1.5 0 0 1 5 8.5Zm5 2.8a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5Z" />
+                        @if (reading.locked) { <path d="M6 9V6a4 4 0 1 1 8 0v3" /> }
+                        @else { <path d="M6 9V6a4 4 0 0 1 7.4-2" /> }
+                      </svg>
+                    }
+                  </span>
+                </span>
+                <span class="status-badge" [attr.data-status]="locker.status">{{ statusLabel(locker.status) }}</span>
+                @if (locker.reading; as reading) {
+                  <span class="locker-tile__reading">{{ temperatureLabel(reading, '—') }} · {{ humidityLabel(reading, '—') }}</span>
+                }
+                @if (locker.currentBookingId; as bookingId) {
+                  <span class="locker-tile__booking" [title]="bookingId">{{ bookingId }}</span>
+                }
+              </button>
+            } @empty {
+              <p class="dashboard-loading">{{ lockers.length ? 'No lockers match your filters.' : 'No lockers are assigned to this location yet.' }}</p>
+            }
+          </div>
+        </section>
+        }
+      </div>
+
+      <div class="locker-hero" role="img" aria-label="ChillPod locker illustration"></div>
+
+      <div class="locker-sidebar">
+        @if (selectedLocker; as locker) {
+          <section class="panel locker-detail" aria-label="Selected locker">
+            <header class="locker-detail__heading">
+              <h2>{{ lockerLabel(locker.label) }}</h2>
+              <span class="status-badge" [attr.data-status]="locker.status">{{ statusLabel(locker.status) }}</span>
+            </header>
+            <p class="locker-detail__device">Device ID: {{ locker.id }}</p>
+
+            <div class="locker-detail__content">
+              <div class="locker-detail__information">
+                <dl class="locker-details-list">
+                  <div><dt>Door status</dt><dd>{{ locker.reading ? (locker.reading.doorOpen ? 'Open' : 'Closed') : '—' }}</dd></div>
+                  <div><dt>Contains package</dt><dd>{{ locker.reading ? (locker.reading.objectPresent ? 'Yes' : 'No') : '—' }}</dd></div>
+                  <div><dt>Temperature</dt><dd>{{ temperatureLabel(locker.reading, '—') }}</dd></div>
+                  <div><dt>Humidity</dt><dd>{{ humidityLabel(locker.reading, '—') }}</dd></div>
+                  <div><dt>Booking ID</dt><dd>{{ bookingLoading ? 'Loading…' : currentBooking?.id ?? '—' }}</dd></div>
+                  <div><dt>Customer name</dt><dd>—</dd></div>
+                  <div><dt>Started at</dt><dd>{{ formatDate(currentBooking?.startTime) }}</dd></div>
+                  <div><dt>Ends at</dt><dd>{{ formatDate(currentBooking?.endTime) }}</dd></div>
+                  <div><dt>Remaining time</dt><dd>{{ remainingTime(currentBooking?.endTime) }}</dd></div>
+                  <div><dt>Is for delivery</dt><dd>—</dd></div>
+                </dl>
+                @if (bookingError) { <p class="booking-error">Could not load booking. <button type="button" class="row-link" (click)="loadBoxBooking()">Retry</button></p> }
+                <div class="locker-detail__actions">
+                  <button class="outline-button outline-button--danger" type="button" (click)="requestAction('unlock')" [disabled]="commandPending || locker.status === 'OFFLINE'">
+                    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 8V6a3.5 3.5 0 0 1 6.7-1.4M5 8h10v8H5zM10 11v2" /></svg>Force unlock
+                  </button>
+                  @if (locker.status === 'DEACTIVATED') {
+                    <button class="outline-button" type="button" (click)="requestAction('activate')" [disabled]="commandPending"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v7M6.1 4.8a6.5 6.5 0 1 0 7.8 0" /></svg>Activate</button>
+                  } @else {
+                    <button class="outline-button outline-button--danger" type="button" (click)="requestAction('deactivate')" [disabled]="commandPending"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2v7M6.1 4.8a6.5 6.5 0 1 0 7.8 0" /></svg>Deactivate</button>
+                  }
+                </div>
+              </div>
+              <div class="sensor-charts" aria-label="Sensor history">
+                @if (samplesLoading) {
+                  <p class="sensor-message" role="status">Loading sensor history…</p>
+                } @else if (samplesError && !charts.length) {
+                  <p class="sensor-message">Could not load sensor history. <button class="row-link" type="button" (click)="loadSamples()">Retry</button></p>
+                } @else {
+                  @if (samplesError) { <p class="sensor-message">Sensor history could not be refreshed. <button class="row-link" type="button" (click)="loadSamples()">Retry</button></p> }
+                  @for (chart of charts; track chart.title; let chartIndex = $index) {
+                    <section class="sensor-chart" [attr.aria-label]="chart.title + ' history over the last 30 minutes'">
+                      <div class="sensor-chart__heading"><h3>{{ chart.title }}</h3><span>Last 30 minutes · 30 sec samples</span></div>
+                      @if (chart.points.length) {
+                        <div class="sensor-chart__range"><span>High {{ chart.max }}</span><span>Low {{ chart.min }}</span></div>
+                        <svg class="sensor-chart__plot" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" [attr.aria-label]="chart.title + ' sensor history'">
+                          <defs><linearGradient [attr.id]="'sensor-fill-' + chartIndex" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1686ed" stop-opacity=".22" /><stop offset="100%" stop-color="#1686ed" stop-opacity="0" /></linearGradient></defs>
+                          <path class="sensor-chart__grid" d="M0 12H100 M0 50H100 M0 88H100" vector-effect="non-scaling-stroke" />
+                          @for (area of chart.areas; track $index) { <path [attr.d]="area" [attr.fill]="'url(#sensor-fill-' + chartIndex + ')'" /> }
+                          <path class="sensor-chart__line" [attr.d]="chart.path" vector-effect="non-scaling-stroke" />
+                          @for (point of chart.points; track $index) {
+                            <circle class="sensor-chart__point" [attr.cx]="point.x" [attr.cy]="point.y" r="1.1"><title>{{ point.label }}</title></circle>
+                          }
+                        </svg>
+                        <div class="sensor-chart__axis"><span>{{ chartStart }}</span><span>{{ chartEnd }}</span></div>
+                      } @else {
+                        <p class="sensor-chart__empty">No readings in the last 30 minutes.</p>
+                      }
+                    </section>
+                  }
+                }
+              </div>
+            </div>
+          </section>
+        }
       </div>
     </div>
   }
@@ -168,13 +186,8 @@
     <div class="dialog-backdrop" (click)="pendingAction = null">
       <section class="dialog-card" role="dialog" aria-modal="true" aria-labelledby="locker-action-title" (click)="$event.stopPropagation()">
         <button class="dialog-card__close" type="button" aria-label="Close" (click)="pendingAction = null">×</button>
-        <h2 id="locker-action-title">{{ actionLabel }}{{ pendingAction === 'deactivate-all' ? ' at ' + selectedLocation?.name : ' ' + selectedLocker?.label }}?</h2>
-        @switch (pendingAction) {
-          @case ('reset') { <p>This ends the active booking and revokes its PINs. Reset can run while the locker is offline.</p> }
-          @case ('maintenance-on') { <p>The locker will stop accepting new bookings once the device confirms maintenance.</p> }
-          @case ('maintenance-off') { <p>The device must confirm before the maintenance restriction is lifted.</p> }
-          @default { <p>This command will be sent to the selected locker or location.</p> }
-        }
+        <h2 id="locker-action-title">{{ actionLabel }}{{ pendingAction === 'deactivate-all' ? ' at ' + selectedLocation?.name : ' ' + lockerLabel(selectedLocker?.label ?? '') }}?</h2>
+        <p>This command will be sent to the selected locker or location.</p>
         <div class="dialog-card__actions">
           <button class="outline-button" type="button" (click)="pendingAction = null">Cancel</button>
           <button class="primary-button" type="button" (click)="confirmAction()">{{ commandPending ? 'Sending…' : 'Send command' }}</button>

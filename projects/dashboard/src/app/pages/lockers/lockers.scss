@@ -8,7 +8,8 @@
 }
 
 .lockers-page,
-.locker-sidebar {
+.locker-sidebar,
+.locker-overview {
   display: grid;
   gap: 24px;
 }
@@ -111,7 +112,6 @@ input {
 }
 
 .locker-tile--inactive { background: #dce1e5; }
-.locker-tile--single { width: min(100%, 168px); }
 
 .locker-tile[aria-pressed='true'] {
   border-color: var(--blue);
@@ -184,16 +184,6 @@ input {
 
 .locker-detail { border: 2px solid var(--blue); }
 
-.locker-detail__actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.locker-detail__actions button {
-  min-width: 0;
-  padding-inline: 6px;
-}
-
 .locker-detail__heading {
   display: flex;
   flex-wrap: wrap;
@@ -251,6 +241,7 @@ input {
 
 .locker-summary {
   display: grid;
+  max-width: 520px;
   grid-template-columns: auto 1fr;
   align-items: center;
   gap: 14px;
@@ -336,7 +327,55 @@ input {
 }
 
 @media (max-width: 520px) {
-  .lockers-page, .locker-sidebar { gap: 16px; }
+  .lockers-page, .locker-sidebar, .locker-overview { gap: 16px; }
   .page-heading { display: grid; }
   .locker-map__cards { gap: 8px; }
+}
+
+/* Location overview and the selected locker's sensor history. */
+.lockers-grid {
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
+  gap: 18px;
+}
+.locker-overview { display: contents; }
+.locker-summary { grid-column: 1; grid-row: 1; max-width: none; align-content: center; }
+.locker-summary__action { grid-column: 1 / -1; justify-self: start; }
+.locker-hero {
+  grid-column: 2;
+  grid-row: 1;
+  min-height: 230px;
+  border-radius: 8px;
+  background: #d6e9f6 url('/dashboard-login-background.png') center 57% / cover no-repeat;
+}
+.locker-map { grid-column: 1 / -1; }
+.locker-sidebar { grid-column: 1 / -1; }
+.locker-detail { border: 0; padding: clamp(18px, 2vw, 28px); }
+.locker-detail__device { margin-bottom: 8px; }
+.locker-detail .locker-details-list dd { font-weight: 700; }
+.locker-detail__content { display: grid; grid-template-columns: minmax(220px, .85fr) minmax(0, 2fr); gap: 28px; align-items: start; }
+.locker-detail__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 20px; }
+.locker-detail__actions button { display: inline-flex; min-width: 0; align-items: center; justify-content: center; gap: 6px; padding-inline: 6px; }
+.locker-detail__actions svg { width: 15px; height: 15px; flex: 0 0 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.booking-error { color: var(--muted); font-size: 13px; }
+.sensor-charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.sensor-message { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+.sensor-chart { min-width: 0; }
+.sensor-chart__heading { display: grid; gap: 4px; }
+.sensor-chart__heading h3 { margin: 0; color: var(--ink); font-size: 18px; }
+.sensor-chart__heading span, .sensor-chart__range, .sensor-chart__axis { color: var(--muted); font-size: 11px; }
+.sensor-chart__range, .sensor-chart__axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.sensor-chart__plot { display: block; width: 100%; height: 160px; margin-top: 6px; overflow: visible; }
+.sensor-chart__grid { fill: none; stroke: #e5edf3; stroke-width: 1; stroke-dasharray: 3 4; }
+.sensor-chart__line { fill: none; stroke: #1486ed; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.sensor-chart__point { fill: #1486ed; }
+.sensor-chart__empty { display: grid; min-height: 160px; place-items: center; margin: 0; color: var(--muted); font-size: 13px; text-align: center; }
+@media (max-width: 900px) {
+  .lockers-grid { grid-template-columns: minmax(220px, .8fr) minmax(0, 1.2fr); }
+  .locker-detail__content { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .lockers-grid { grid-template-columns: 1fr; }
+  .locker-summary, .locker-hero { grid-column: 1; grid-row: auto; }
+  .locker-hero { min-height: 180px; }
+  .sensor-charts { grid-template-columns: 1fr; }
 }
