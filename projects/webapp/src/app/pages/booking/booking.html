@@ -120,8 +120,8 @@
     @if (confirmCancellation) {
       <div class="booking-page__cancel">
         <p>Cancel this reservation and release the locker?</p>
-        <app-button variant="secondary" (click)="confirmCancellation = false">Keep booking</app-button>
-        <app-button variant="danger" [disabled]="actionPending || isGeneratingDeliveryPin" (click)="cancelBooking()">Confirm cancellation</app-button>
+        <app-button variant="secondary" [fullWidth]="true" (click)="confirmCancellation = false">Keep booking</app-button>
+        <app-button variant="danger" [fullWidth]="true" [disabled]="actionPending || isGeneratingDeliveryPin" (click)="cancelBooking()">Confirm cancellation</app-button>
       </div>
     } @else {
       <app-button variant="secondary" [fullWidth]="true" [disabled]="actionPending || isGeneratingDeliveryPin" (click)="confirmCancellation = true">
